@@ -31,9 +31,8 @@ ls.err.scan_failed=Scan failed: %1
 ls.err.probe_busy=A probe is already running (%1s left).
 
 ls.health.title=§e§l[LoadStone] Health Overview§r
-ls.health.entities=  §fEntities:§r %1 §7(%2)
-ls.health.entities_none=  §fEntities:§r §8--
-ls.health.dims=  §fDims:§r %1
+ls.health.entities=  §fEntities:§r %1 §7(%2) §8| §r%3
+ls.health.entities_none=  §fEntities:§r §8-- §8| §r%1
 ls.health.spikes_none=  §fSpikes (≥%1ms):§r §7none recorded
 ls.health.spikes_summary=  §fSpikes (≥%1ms):§r %2 total, worst %3 §7(%4 TPS, %5)
 

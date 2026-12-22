@@ -268,13 +268,12 @@ function handleHealth(origin) {
                 tr("ls.health.entities", [
                     String(snap.totalEntities),
                     formatDurationAgo(now - snap.ts),
+                    formatDimsRaw(snap.dimTotals),
                 ]),
             );
-            parts.push(tr("ls.health.dims", [formatDimsRaw(snap.dimTotals)]));
         } else {
-            parts.push(tr("ls.health.entities_none"));
             parts.push(
-                tr("ls.health.dims", [
+                tr("ls.health.entities_none", [
                     formatDimsRaw({ overworld: "--", nether: "--", the_end: "--" }),
                 ]),
             );
