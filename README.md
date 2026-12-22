@@ -12,7 +12,7 @@ LoadStone stays honest about what Bedrock's stable Script API exposes:
 | --- | --- | --- |
 | Rolling TPS | Supported | Anchored on `system.currentTick` across 5s, 10s, 1m, 5m, and 15m windows |
 | Overload MSPT | Supported | Real millisecond duration per tick once load exceeds 50ms |
-| Healthy MSPT under 50ms | Not exposed | Bedrock sleeps to pad ticks to 50ms; healthy windows report `<=50ms` |
+| Healthy MSPT under 50ms | Not exposed | Bedrock sleeps to pad ticks to 50ms; healthy windows report ~50ms |
 | Loaded chunk hotspots | Supported | Aggregated with `system.runJob` so JS loops yield across ticks |
 | Dropped item breakdown | Supported | On-demand stack and total item counts by item ID plus top chunk |
 | Per-player entity density | Supported | Nearby entity count within a configurable radius of each player |

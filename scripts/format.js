@@ -15,8 +15,8 @@ export function tpsColor(tps) {
 }
 
 export function msptColor(mspt) {
-    if (mspt <= MSPT_FLOOR_EPSILON) return "§a";
-    if (mspt <= 65.0) return "§e";
+    if (mspt <= 55.0) return "§a";
+    if (mspt <= 70.0) return "§e";
     if (mspt <= 100.0) return "§6";
     return "§c";
 }
@@ -27,16 +27,10 @@ export function formatTpsValue(tps, digits = 1) {
 }
 
 export function formatMsptValue(mspt, digits = 1) {
-    if (mspt <= MSPT_FLOOR_EPSILON) {
-        return `§a≤50ms`;
-    }
     return `${msptColor(mspt)}${mspt.toFixed(digits)}ms`;
 }
 
 export function formatMsptShort(mspt) {
-    if (mspt <= MSPT_FLOOR_EPSILON) {
-        return "§a≤50";
-    }
     return `${msptColor(mspt)}${Math.round(mspt)}`;
 }
 
@@ -59,21 +53,19 @@ function padLineForCenter(line, diffChars) {
 export function formatPerfActionBar(showTps, showMspt, tps, mspt) {
     if (!showTps && !showMspt) return null;
     const t = Math.min(20, Math.round(tps));
-    const isHealthy = mspt <= MSPT_FLOOR_EPSILON;
-    const mPlain = isHealthy ? "≤50" : `${Math.round(mspt)}`;
-    const mColored = isHealthy ? "§a≤50" : `${msptColor(mspt)}${Math.round(mspt)}`;
+    const m = Math.round(mspt);
 
     if (showTps && !showMspt) {
         return `§e§lTPS:§r${tpsColor(t)}${t}`;
     }
     if (!showTps && showMspt) {
-        return `§4§lMSPT:§r${mColored}`;
+        return `§4§lMSPT:§r${msptColor(mspt)}${m}`;
     }
 
     const tpsText = `TPS:${t}`;
-    const msptText = `MSPT:${mPlain}`;
+    const msptText = `MSPT:${m}`;
     const tpsLine = padLineForCenter(`§e§lTPS:§r${tpsColor(t)}${t}`, msptText.length - tpsText.length);
-    const msptLine = padLineForCenter(`§4§lMSPT:§r${mColored}`, tpsText.length - msptText.length);
+    const msptLine = padLineForCenter(`§4§lMSPT:§r${msptColor(mspt)}${m}`, tpsText.length - msptText.length);
     return `${tpsLine}\n${msptLine}`;
 }
 
