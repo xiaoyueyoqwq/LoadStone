@@ -226,7 +226,7 @@ function handleHealth(origin) {
                 ` §7(${formatTpsValue(spikes.worst.tps, 1)} TPS, ${formatDurationAgo(now - spikes.worst.ts)})`,
             );
         } else {
-            lines.push(`  §7Spikes (≥${spikes.thresholdMs}ms):§r §anone recorded`);
+            lines.push(`  §7Spikes (≥${spikes.thresholdMs}ms):§r §7none recorded`);
         }
 
         if (snap) {

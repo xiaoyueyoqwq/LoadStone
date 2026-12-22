@@ -8,16 +8,14 @@ export function stripNamespace(id) {
 }
 
 export function tpsColor(tps) {
-    if (tps >= 19.0) return "§a";
-    if (tps >= 16.0) return "§e";
-    if (tps >= 12.0) return "§6";
+    if (tps >= 18.0) return "§3";
+    if (tps >= 14.0) return "§e";
     return "§c";
 }
 
 export function msptColor(mspt) {
-    if (mspt <= 55.0) return "§a";
-    if (mspt <= 70.0) return "§e";
-    if (mspt <= 100.0) return "§6";
+    if (mspt <= 55.0) return "§e";
+    if (mspt <= 75.0) return "§6";
     return "§c";
 }
 
