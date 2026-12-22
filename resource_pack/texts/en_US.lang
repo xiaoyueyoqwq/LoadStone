@@ -2,7 +2,7 @@
 ls.cmd.loadstone.desc=LoadStone server performance inspector
 ls.cmd.tps.desc=Toggle TPS ActionBar display (on|off|once)
 ls.cmd.mspt.desc=Toggle MSPT ActionBar display (on|off|once)
-ls.cmd.health.desc=Show rolling TPS/MSPT, uptime, and spike summary
+ls.cmd.health.desc=Show rolling TPS/MSPT, entities, and spike summary
 ls.cmd.top.desc=Find loaded chunks with the most entities
 ls.cmd.entities.desc=Rank loaded entity types globally across dimensions
 ls.cmd.items.desc=Break down dropped items by item ID and top chunk
@@ -31,8 +31,9 @@ ls.err.scan_failed=Scan failed: %1
 ls.err.probe_busy=A probe is already running (%1s left).
 
 ls.health.title=§e§l[LoadStone] Health Overview§r
-ls.health.entities=  §fEntities:§r %1 §7(%2, %3) §8| §fPlayers:§r %4 §8| §fUp:§r %5
-ls.health.entities_none=  §fEntities:§r §8-- §8| §fPlayers:§r %1 §8| §fUp:§r %2
+ls.health.entities=  §fEntities:§r %1 §7(%2)
+ls.health.entities_none=  §fEntities:§r §8--
+ls.health.dims=  §fDims:§r %1
 ls.health.spikes_none=  §fSpikes (≥%1ms):§r §7none recorded
 ls.health.spikes_summary=  §fSpikes (≥%1ms):§r %2 total, worst %3 §7(%4 TPS, %5)
 
@@ -75,8 +76,8 @@ ls.help.tps=  §f/tps [on|off|once]§7 - Toggle TPS HUD or print rolling windows
 ls.help.mspt=  §f/mspt [on|off|once]§7 - Toggle MSPT HUD or print rolling windows
 ls.help.health=  §f/loadstone health§7 - TPS/MSPT overview, uptime, spike summary
 ls.help.top=  §f/loadstone top [dim] [limit]§7 - Loaded chunk entity hotspots (OP)
-ls.help.entities=  §f/loadstone entities [dim] [limit]§7 - Global entity type ranking (OP)
+ls.help.entities=  §f/loadstone entities [dim] [limit]§7 - Global entity type ranking
 ls.help.items=  §f/loadstone items [dim] [limit]§7 - Dropped item breakdown (OP)
 ls.help.players=  §f/loadstone players [radius|limit] [val]§7 - Nearby entity density per player (OP)
-ls.help.monitor=  §f/loadstone monitor [on|off|set|history|reset] [ms]§7 - Spike alert control (OP)
-ls.help.probe=  §f/loadstone probe [start|stop] [sec]§7 - On-demand event-rate probe (OP)
+ls.help.monitor=  §f/loadstone monitor [on|off|set|history|reset] [ms]§7 - Spike alert control
+ls.help.probe=  §f/loadstone probe [start|stop] [sec]§7 - On-demand event-rate probe

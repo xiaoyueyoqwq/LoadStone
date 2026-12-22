@@ -38,7 +38,6 @@ import {
 import {
     startMetricsLoop,
     getMultiWindowStats,
-    getUptimeMs,
     getSpikeSummary,
     getSpikeThresholdMs,
     setSpikeThresholdMs,
@@ -114,16 +113,6 @@ function reply(origin, message) {
 
 function sendError(origin, key, args) {
     reply(origin, prefixed("§c", key, args));
-}
-
-function formatUptime(ms) {
-    const totalSec = Math.floor(ms / 1000);
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
-    if (h > 0) return `${h}h ${m}m ${s}s`;
-    if (m > 0) return `${m}m ${s}s`;
-    return `${s}s`;
 }
 
 function isActionBarMuted(player, tick) {
@@ -268,11 +257,6 @@ function handleHealth(origin) {
         const spikes = getSpikeSummary();
         const snap = getLastSnapshot();
 
-        let online = 0;
-        try {
-            online = world.getAllPlayers().length;
-        } catch {}
-
         const parts = [
             tr("ls.health.title"),
             formatMultiWindowTps(windows).replace("§e§l[LoadStone]§r ", "  "),
@@ -280,23 +264,18 @@ function handleHealth(origin) {
         ];
 
         if (snap) {
-            const dims = Object.entries(snap.dimTotals)
-                .map(([d, c]) => `${formatDimensionName(d)}=${c}`)
-                .join(", ");
             parts.push(
                 tr("ls.health.entities", [
                     String(snap.totalEntities),
-                    dims,
                     formatDurationAgo(now - snap.ts),
-                    String(online),
-                    formatUptime(getUptimeMs()),
                 ]),
             );
+            parts.push(tr("ls.health.dims", [formatDimsRaw(snap.dimTotals)]));
         } else {
+            parts.push(tr("ls.health.entities_none"));
             parts.push(
-                tr("ls.health.entities_none", [
-                    String(online),
-                    formatUptime(getUptimeMs()),
+                tr("ls.health.dims", [
+                    formatDimsRaw({ overworld: "--", nether: "--", the_end: "--" }),
                 ]),
             );
         }
@@ -558,6 +537,7 @@ function handleMonitor(origin, mode, thresholdMs) {
     const player = getSourcePlayer(origin);
 
     if (arg === "reset") {
+        if (!requireOp(origin)) return;
         resetSpikes();
         reply(origin, prefixed("§e", "ls.monitor.cleared"));
         return;
@@ -593,6 +573,7 @@ function handleMonitor(origin, mode, thresholdMs) {
         return;
     }
     if (arg === "set") {
+        if (!requireOp(origin)) return;
         if (thresholdMs === undefined || thresholdMs === null) {
             sendError(origin, "ls.err.usage_monitor_set");
             return;
@@ -606,6 +587,7 @@ function handleMonitor(origin, mode, thresholdMs) {
         return;
     }
     if (thresholdMs !== undefined && thresholdMs !== null) {
+        if (!requireOp(origin)) return;
         setSpikeThresholdMs(thresholdMs);
     }
     if (!player) {
@@ -720,14 +702,17 @@ function handleLoadstone(origin, subcommand, target, value) {
     }
 
     system.run(() => {
-        if (!requireOp(origin)) return;
-        if (sub === "top") handleTop(origin, target, value);
-        else if (sub === "entities") handleEntities(origin, target, value);
-        else if (sub === "items") handleItems(origin, target, value);
-        else if (sub === "players") handlePlayers(origin, target, value);
+        if (sub === "entities") handleEntities(origin, target, value);
         else if (sub === "monitor") handleMonitor(origin, target, value);
         else if (sub === "probe") handleProbe(origin, target, value);
-        else sendHelp(origin);
+        else if (sub === "top" || sub === "items" || sub === "players") {
+            if (!requireOp(origin)) return;
+            if (sub === "top") handleTop(origin, target, value);
+            else if (sub === "items") handleItems(origin, target, value);
+            else handlePlayers(origin, target, value);
+        } else {
+            sendHelp(origin);
+        }
     });
     return { status: CustomCommandStatus.Success };
 }
@@ -826,7 +811,6 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
         },
         (origin, dimension, limit) => {
             system.run(() => {
-                if (!requireOp(origin)) return;
                 handleEntities(origin, dimension, limit);
             });
             return { status: CustomCommandStatus.Success };
@@ -886,7 +870,6 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
         },
         (origin, mode, thresholdMs) => {
             system.run(() => {
-                if (!requireOp(origin)) return;
                 handleMonitor(origin, mode, thresholdMs);
             });
             return { status: CustomCommandStatus.Success };
@@ -906,7 +889,6 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
         },
         (origin, action, seconds) => {
             system.run(() => {
-                if (!requireOp(origin)) return;
                 handleProbe(origin, action, seconds);
             });
             return { status: CustomCommandStatus.Success };

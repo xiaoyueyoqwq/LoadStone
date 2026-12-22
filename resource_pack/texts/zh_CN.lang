@@ -2,7 +2,7 @@
 ls.cmd.loadstone.desc=LoadStone 服务器性能指标检查器
 ls.cmd.tps.desc=切换 TPS ActionBar 显示 (on|off|once)
 ls.cmd.mspt.desc=切换 MSPT ActionBar 显示 (on|off|once)
-ls.cmd.health.desc=查看多窗口 TPS/MSPT、运行时长与尖峰概览
+ls.cmd.health.desc=查看多窗口 TPS/MSPT、实体数量与尖峰概览
 ls.cmd.top.desc=扫描已加载区块的实体热点排行
 ls.cmd.entities.desc=统计全服/指定维度的实体类型总榜
 ls.cmd.items.desc=按物品 ID 统计掉落物明细与最密集区块
@@ -31,8 +31,9 @@ ls.err.scan_failed=扫描失败: %1
 ls.err.probe_busy=当前已有探针在运行（剩余 %1 秒）。
 
 ls.health.title=§e§l[LoadStone] 健康概览§r
-ls.health.entities=  §f实体:§r %1 §7(%2, %3) §8| §f在线:§r %4 §8| §f运行:§r %5
-ls.health.entities_none=  §f实体:§r §8-- §8| §f在线:§r %1 §8| §f运行:§r %2
+ls.health.entities=  §f实体:§r %1 §7(%2)
+ls.health.entities_none=  §f实体:§r §8--
+ls.health.dims=  §f维度:§r %1
 ls.health.spikes_none=  §f尖峰 (≥%1ms):§r §7暂无记录
 ls.health.spikes_summary=  §f尖峰 (≥%1ms):§r 共 %2 次，最高 %3 §7(%4 TPS, %5)
 
@@ -75,8 +76,8 @@ ls.help.tps=  §f/tps [on|off|once]§7 - 切换 TPS 显示或输出多窗口 TPS
 ls.help.mspt=  §f/mspt [on|off|once]§7 - 切换 MSPT 显示或输出多窗口 MSPT
 ls.help.health=  §f/loadstone health§7 - 查看多窗口 TPS/MSPT、运行时长与尖峰概览
 ls.help.top=  §f/loadstone top [dim] [limit]§7 - 热点区块实体排行 (OP)
-ls.help.entities=  §f/loadstone entities [dim] [limit]§7 - 全服实体类型总榜 (OP)
+ls.help.entities=  §f/loadstone entities [dim] [limit]§7 - 全服实体类型总榜
 ls.help.items=  §f/loadstone items [dim] [limit]§7 - 掉落物明细排行 (OP)
 ls.help.players=  §f/loadstone players [radius|limit] [val]§7 - 玩家周边实体密度 (OP)
-ls.help.monitor=  §f/loadstone monitor [on|off|set|history|reset] [ms]§7 - 尖峰告警管理 (OP)
-ls.help.probe=  §f/loadstone probe [start|stop] [sec]§7 - 按需事件速率探针 (OP)
+ls.help.monitor=  §f/loadstone monitor [on|off|set|history|reset] [ms]§7 - 尖峰告警管理
+ls.help.probe=  §f/loadstone probe [start|stop] [sec]§7 - 按需事件速率探针

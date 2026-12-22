@@ -31,7 +31,6 @@ let winMs = 0;
 
 let lastTps = 20;
 let lastMspt = 50;
-let startedAt = lastMs;
 let intervalId = undefined;
 
 let spikeThresholdMs = 60;
@@ -43,10 +42,6 @@ let warmupRemaining = WARMUP_WINDOWS;
 
 export function getLatestMetrics() {
     return { tps: lastTps, mspt: lastMspt };
-}
-
-export function getUptimeMs() {
-    return Math.max(0, Date.now() - startedAt);
 }
 
 export function getSpikeThresholdMs() {
@@ -121,7 +116,6 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
     lastTick = system.currentTick;
     lastMs = Date.now();
     winStart = lastMs;
-    startedAt = lastMs;
     winTicks = 0;
     winMs = 0;
     warmupRemaining = WARMUP_WINDOWS;

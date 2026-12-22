@@ -25,8 +25,9 @@ export const EN_FALLBACK = {
     "ls.err.probe_busy": "A probe is already running (%1s left).",
 
     "ls.health.title": "§e§l[LoadStone] Health Overview§r",
-    "ls.health.entities": "  §fEntities:§r %1 §7(%2, %3) §8| §fPlayers:§r %4 §8| §fUp:§r %5",
-    "ls.health.entities_none": "  §fEntities:§r §8-- §8| §fPlayers:§r %1 §8| §fUp:§r %2",
+    "ls.health.entities": "  §fEntities:§r %1 §7(%2)",
+    "ls.health.entities_none": "  §fEntities:§r §8--",
+    "ls.health.dims": "  §fDims:§r %1",
     "ls.health.spikes_none": "  §fSpikes (≥%1ms):§r §7none recorded",
     "ls.health.spikes_summary": "  §fSpikes (≥%1ms):§r %2 total, worst %3 §7(%4 TPS, %5)",
 
@@ -69,11 +70,11 @@ export const EN_FALLBACK = {
     "ls.help.mspt": "  §f/mspt [on|off|once]§7 - Toggle MSPT HUD or print rolling windows",
     "ls.help.health": "  §f/loadstone health§7 - TPS/MSPT overview, uptime, spike summary",
     "ls.help.top": "  §f/loadstone top [dim] [limit]§7 - Loaded chunk entity hotspots (OP)",
-    "ls.help.entities": "  §f/loadstone entities [dim] [limit]§7 - Global entity type ranking (OP)",
+    "ls.help.entities": "  §f/loadstone entities [dim] [limit]§7 - Global entity type ranking",
     "ls.help.items": "  §f/loadstone items [dim] [limit]§7 - Dropped item breakdown (OP)",
     "ls.help.players": "  §f/loadstone players [radius|limit] [val]§7 - Nearby entity density per player (OP)",
-    "ls.help.monitor": "  §f/loadstone monitor [on|off|set|history|reset] [ms]§7 - Spike alert control (OP)",
-    "ls.help.probe": "  §f/loadstone probe [start|stop] [sec]§7 - On-demand event-rate probe (OP)",
+    "ls.help.monitor": "  §f/loadstone monitor [on|off|set|history|reset] [ms]§7 - Spike alert control",
+    "ls.help.probe": "  §f/loadstone probe [start|stop] [sec]§7 - On-demand event-rate probe",
 };
 
 export function tr(key, args) {
