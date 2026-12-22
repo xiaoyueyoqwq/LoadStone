@@ -486,6 +486,7 @@ function handleHelp(origin) {
             origin,
             [
                 "§e§l[LoadStone] Commands§r",
+                "  §f/loadstone§7 - List LoadStone commands",
                 "  §f/tps [on|off|once]§7 - Toggle TPS HUD or print rolling windows",
                 "  §f/mspt [on|off|once]§7 - Toggle MSPT HUD or print rolling windows",
                 "  §f/loadstone:health§7 - TPS/MSPT overview, uptime, spike summary",
@@ -535,7 +536,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
 
     customCommandRegistry.registerCommand(
         {
-            name: "loadstone:help",
+            name: "loadstone:loadstone",
             description: "List LoadStone commands.",
             permissionLevel: CommandPermissionLevel.Any,
             cheatsRequired: false,
@@ -607,3 +608,5 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
         (origin, arg) => handleProbe(origin, arg),
     );
 });
+
+console.log("[LoadStone] v0.1.0 ready.");

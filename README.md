@@ -30,7 +30,7 @@ All commands live under the `loadstone` namespace. Bare aliases such as `/tps` a
 | `/tps [on\|off\|once]` | Any | Toggle TPS on the ActionBar or print rolling windows in chat |
 | `/mspt [on\|off\|once]` | Any | Toggle MSPT on the ActionBar or print rolling windows in chat |
 | `/loadstone:health` | Any | Overview of rolling TPS, MSPT, uptime, spike summary, and last scan |
-| `/loadstone:help` | Any | List available commands |
+| `/loadstone` | Any | List available commands |
 | `/loadstone:top [dimension] [limit]` | GameDirectors | Rank loaded chunks by entity count with center coordinates for `/tp` |
 | `/loadstone:items [dimension] [limit]` | GameDirectors | Rank dropped items by total amount and report the heaviest chunk |
 | `/loadstone:players [radius] [limit]` | GameDirectors | Rank online players by nearby entity density |
