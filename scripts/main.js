@@ -37,7 +37,6 @@ import {
 } from "./i18n.js";
 import {
     startMetricsLoop,
-    getLatestMetrics,
     getMultiWindowStats,
     getUptimeMs,
     getSpikeSummary,
@@ -266,7 +265,6 @@ function handleHealth(origin) {
     system.run(() => {
         const now = Date.now();
         const windows = getMultiWindowStats(now);
-        const latest = getLatestMetrics();
         const spikes = getSpikeSummary();
         const snap = getLastSnapshot();
 
@@ -279,13 +277,29 @@ function handleHealth(origin) {
             tr("ls.health.title"),
             formatMultiWindowTps(windows).replace("§e§l[LoadStone]§r ", "  "),
             formatMultiWindowMspt(windows).replace("§e§l[LoadStone]§r ", "  "),
-            tr("ls.health.now", [
-                formatTpsValue(latest.tps, 1),
-                formatMsptValue(latest.mspt, 1),
-                String(online),
-                formatUptime(getUptimeMs()),
-            ]),
         ];
+
+        if (snap) {
+            const dims = Object.entries(snap.dimTotals)
+                .map(([d, c]) => `${formatDimensionName(d)}=${c}`)
+                .join(", ");
+            parts.push(
+                tr("ls.health.entities", [
+                    String(snap.totalEntities),
+                    dims,
+                    formatDurationAgo(now - snap.ts),
+                    String(online),
+                    formatUptime(getUptimeMs()),
+                ]),
+            );
+        } else {
+            parts.push(
+                tr("ls.health.entities_none", [
+                    String(online),
+                    formatUptime(getUptimeMs()),
+                ]),
+            );
+        }
 
         if (spikes.worst) {
             parts.push(
@@ -301,20 +315,6 @@ function handleHealth(origin) {
             parts.push(tr("ls.health.spikes_none", [String(spikes.thresholdMs)]));
         }
 
-        if (snap) {
-            const dims = Object.entries(snap.dimTotals)
-                .map(([d, c]) => `${formatDimensionName(d)}=${c}`)
-                .join(", ");
-            parts.push(
-                tr("ls.health.last_scan", [
-                    formatDurationAgo(now - snap.ts),
-                    String(snap.totalEntities),
-                    dims,
-                ]),
-            );
-        }
-
-        parts.push(tr("ls.health.note"));
         reply(origin, linesRaw(parts));
     });
     return { status: CustomCommandStatus.Success };

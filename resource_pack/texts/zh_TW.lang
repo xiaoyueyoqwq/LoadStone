@@ -31,11 +31,10 @@ ls.err.scan_failed=掃描失敗: %1
 ls.err.probe_busy=目前已有探針在執行（剩餘 %1 秒）。
 
 ls.health.title=§e§l[LoadStone] 健康概覽§r
-ls.health.now=  §7目前:§r %1 TPS §8| %2 MSPT §8| §7在線:§r %3 §8| §7執行:§r %4
-ls.health.spikes_none=  §7尖峰 (≥%1ms):§r §7暫無紀錄
-ls.health.spikes_summary=  §7尖峰 (≥%1ms):§r 共 %2 次，最高 %3 §7(%4 TPS, %5)
-ls.health.last_scan=  §7上次掃描 (%1):§r %2 個實體 §7(%3)
-ls.health.note=  §8說明: 低於 50ms 的 MSPT 會被 20 TPS 休眠地板掩蓋；超過 50ms 才是真實過載耗時。
+ls.health.entities=  §f實體:§r %1 §7(%2, %3) §8| §f在線:§r %4 §8| §f執行:§r %5
+ls.health.entities_none=  §f實體:§r §8-- §8| §f在線:§r %1 §8| §f執行:§r %2
+ls.health.spikes_none=  §f尖峰 (≥%1ms):§r §7暫無紀錄
+ls.health.spikes_summary=  §f尖峰 (≥%1ms):§r 共 %2 次，最高 %3 §7(%4 TPS, %5)
 
 ls.scan.chunks_start=正在掃描已載入區塊 (%1)...
 ls.scan.entities_start=正在統計實體類型 (%1)...

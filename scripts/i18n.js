@@ -25,11 +25,10 @@ export const EN_FALLBACK = {
     "ls.err.probe_busy": "A probe is already running (%1s left).",
 
     "ls.health.title": "§e§l[LoadStone] Health Overview§r",
-    "ls.health.now": "  §7Now:§r %1 TPS §8| %2 MSPT §8| §7Players:§r %3 §8| §7Up:§r %4",
-    "ls.health.spikes_none": "  §7Spikes (≥%1ms):§r §7none recorded",
-    "ls.health.spikes_summary": "  §7Spikes (≥%1ms):§r %2 total, worst %3 §7(%4 TPS, %5)",
-    "ls.health.last_scan": "  §7Last scan (%1):§r %2 entities §7(%3)",
-    "ls.health.note": "  §8Note: <50ms MSPT is hidden by the 20 TPS sleep floor; >50ms is real overload time.",
+    "ls.health.entities": "  §fEntities:§r %1 §7(%2, %3) §8| §fPlayers:§r %4 §8| §fUp:§r %5",
+    "ls.health.entities_none": "  §fEntities:§r §8-- §8| §fPlayers:§r %1 §8| §fUp:§r %2",
+    "ls.health.spikes_none": "  §fSpikes (≥%1ms):§r §7none recorded",
+    "ls.health.spikes_summary": "  §fSpikes (≥%1ms):§r %2 total, worst %3 §7(%4 TPS, %5)",
 
     "ls.scan.chunks_start": "Scanning loaded chunks (%1)...",
     "ls.scan.entities_start": "Scanning entity types (%1)...",
