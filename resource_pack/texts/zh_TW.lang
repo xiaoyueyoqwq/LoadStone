@@ -1,0 +1,82 @@
+##--------------------- LoadStone ---------------------##
+ls.cmd.tps.desc=切換 TPS ActionBar 顯示 (on|off|once)
+ls.cmd.mspt.desc=切換 MSPT ActionBar 顯示 (on|off|once)
+ls.cmd.health.desc=查看多視窗 TPS/MSPT、執行時長與尖峰概覽
+ls.cmd.help.desc=查看 LoadStone 指令列表
+ls.cmd.top.desc=掃描已載入區塊的實體熱點排行
+ls.cmd.entities.desc=統計全服/指定維度的實體類型總榜
+ls.cmd.items.desc=依物品 ID 統計掉落物明細與最密集區塊
+ls.cmd.players.desc=統計每位玩家周圍的實體密度排行
+ls.cmd.monitor.desc=切換尖峰告警、查看歷史紀錄或設定閾值
+ls.cmd.probe.desc=按需開啟短時事件速率探針（秒數，0 停止）
+
+ls.dim.overworld=主世界
+ls.dim.nether=地獄
+ls.dim.the_end=終界
+
+ls.hud.toggled=%1 顯示 %2
+ls.state.on=§a已開啟§r
+ls.state.off=§c已關閉§r
+ls.err.player_only=此指令僅限玩家執行。
+ls.err.usage_hud=用法: /%1 [on|off|once]
+ls.err.usage_dim=維度必須是: all | overworld | nether | the_end
+ls.err.usage_monitor=用法: /loadstone:monitor [on|off|set|history|reset] [閾值ms]
+ls.err.usage_monitor_set=用法: /loadstone:monitor set <閾值ms>
+ls.err.usage_probe=用法: /loadstone:probe [秒數(5-120)|0 停止]
+ls.err.scan_busy=目前已有掃描任務在執行，請稍候。
+ls.err.scan_cooldown=掃描器冷卻中（剩餘 %1 秒）。
+ls.err.scan_failed=掃描失敗: %1
+ls.err.probe_busy=目前已有探針在執行（剩餘 %1 秒）。
+
+ls.health.title=§e§l[LoadStone] 健康概覽§r
+ls.health.now=  §7目前:§r %1 TPS §8| %2 MSPT §8| §7在線:§r %3 §8| §7執行:§r %4
+ls.health.spikes_none=  §7尖峰 (≥%1ms):§r §7暫無紀錄
+ls.health.spikes_summary=  §7尖峰 (≥%1ms):§r 共 %2 次，最高 %3 §7(%4 TPS, %5)
+ls.health.last_scan=  §7上次掃描 (%1):§r %2 個實體 §7(%3)
+ls.health.note=  §8說明: 低於 50ms 的 MSPT 會被 20 TPS 休眠地板掩蓋；超過 50ms 才是真實過載耗時。
+
+ls.scan.chunks_start=正在掃描已載入區塊 (%1)...
+ls.scan.entities_start=正在統計實體類型 (%1)...
+ls.scan.items_start=正在掃描掉落物 (%1)...
+ls.scan.players_start=正在掃描玩家周邊實體 (r=%1)...
+ls.scan.skipped=  §8已略過 %1 個掃描途中失效的實體。
+ls.scan.none_entities=  §7未發現已載入實體。
+ls.scan.none_items=  §7未發現掉落物。
+ls.scan.none_players=  §7目前無在線玩家。
+ls.top.title=§e§l[LoadStone] 熱點區塊 Top %1§r §7(共 %2 個實體, %3ms)
+ls.top.dims=  §7維度:§r %1
+ls.entities.title=§e§l[LoadStone] 實體類型總榜§r §7(共 %1 個, %2 種, %3ms)
+ls.items.title=§e§l[LoadStone] 掉落物明細§r §7(%1 組, %2 個, %3ms)
+ls.items.top_chunk=  §7最密集區塊:§r %1 §f(%2, %3)§r §7tp (%4, ~, %5)§r §e%6 組§r (%7 個)
+ls.players.title=§e§l[LoadStone] 玩家周邊密度§r §7(r=%1, %2 名玩家, %3ms)
+
+ls.spike.alert=尖峰告警: %1 §7| TPS %2 §7| 在線=%3
+ls.monitor.cleared=已清空尖峰歷史紀錄。
+ls.monitor.threshold_set=尖峰告警閾值已設為 §f%1ms§e。
+ls.monitor.console_info=目前閾值為 %1ms，請使用 'set <ms>' 或 'reset'。
+ls.monitor.toggled=尖峰告警 %1 §7(閾值: %2ms)
+ls.monitor.history_title=§e§l[LoadStone] 尖峰歷史§r §7(閾值 ≥%1ms, 共 %2 次)
+ls.monitor.history_worst=  §7最高:§r %1 §8| %2 TPS §8| §7在線=%3, %4
+ls.monitor.history_none=  §7暫無尖峰紀錄。
+
+ls.probe.none=目前沒有執行中的探針。
+ls.probe.started=事件速率探針已開啟，持續 §f%1s§e。
+ls.probe.started_warn=事件速率探針已開啟，持續 §f%1s§e。§8(不可用訊號: %2)
+ls.probe.title=§e§l[LoadStone] 事件探針 (%1, %2s)§r
+ls.probe.reason_complete=已完成
+ls.probe.reason_stopped=已停止
+ls.probe.top_spawns=  §7生成最多:§r %1
+ls.probe.top_deaths=  §7死亡最多:§r %1
+ls.probe.unavailable=  §8不可用訊號: %1
+
+ls.help.title=§e§l[LoadStone] 指令列表§r
+ls.help.loadstone=  §f/loadstone§7 - 查看 LoadStone 指令列表
+ls.help.tps=  §f/tps [on|off|once]§7 - 切換 TPS 顯示或輸出多視窗 TPS
+ls.help.mspt=  §f/mspt [on|off|once]§7 - 切換 MSPT 顯示或輸出多視窗 MSPT
+ls.help.health=  §f/loadstone:health§7 - 查看多視窗 TPS/MSPT、執行時長與尖峰概覽
+ls.help.top=  §f/loadstone:top [dim] [limit]§7 - 熱點區塊實體排行 (OP)
+ls.help.entities=  §f/loadstone:entities [dim] [limit]§7 - 全服實體類型總榜 (OP)
+ls.help.items=  §f/loadstone:items [dim] [limit]§7 - 掉落物明細排行 (OP)
+ls.help.players=  §f/loadstone:players [radius] [limit]§7 - 玩家周邊實體密度 (OP)
+ls.help.monitor=  §f/loadstone:monitor [on|off|set|history|reset] [ms]§7 - 尖峰告警管理 (OP)
+ls.help.probe=  §f/loadstone:probe [seconds]§7 - 事件速率探針，0 停止 (OP)

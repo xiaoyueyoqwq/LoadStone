@@ -1,6 +1,6 @@
 # LoadStone
 
-Lightweight server performance inspector for Minecraft Bedrock Edition, built purely on the stable `@minecraft/server` Script API. No experimental toggles, no Beta APIs, and no `@minecraft/server-ui` dependency.
+Lightweight server performance inspector for Minecraft Bedrock Edition, built purely on the stable `@minecraft/server` Script API. No experimental toggles, no Beta APIs, and no `@minecraft/server-ui` dependency. Ships with a PBR-declared localization companion resource pack so Vibrant Visuals stays enabled.
 
 Inspired by Spark for Java Edition and named as a nod to Lodestone and server load: a compass that points straight at what is slowing your server down.
 
@@ -65,9 +65,10 @@ LoadStone also writes rounded integer `tps` and `mspt` scores to the `tps` score
 
 ## Installation
 
-1. Copy the `LoadStone` folder into your world's `behavior_packs/` directory or BDS `behavior_packs/`.
-2. Enable `LoadStone` in `world_behavior_packs.json`.
-3. No experimental toggles are required. Targets `@minecraft/server` `2.2.0` and `min_engine_version` `1.26.0`.
+1. Copy the `LoadStone` folder into your world's `behavior_packs/` directory or BDS `behavior_packs/`, and `resource_pack/` as `LoadStone_RP` into `resource_packs/`.
+2. Enable both packs in `world_behavior_packs.json` and `world_resource_packs.json`.
+3. The companion resource pack contains only translation files (`en_US`, `zh_CN`, `zh_TW`) and declares `"capabilities": ["pbr"]` so Vibrant Visuals stays enabled. Servers that already merge `ls.*` keys into their own resource pack may enable only the behavior pack.
+4. No experimental toggles are required. Targets `@minecraft/server` `2.2.0` and `min_engine_version` `1.26.0`.
 
 ## Layout
 
@@ -76,10 +77,18 @@ LoadStone/
 ├── manifest.json
 ├── LICENSE
 ├── README.md
+├── resource_pack/
+│   ├── manifest.json
+│   └── texts/
+│       ├── languages.json
+│       ├── en_US.lang
+│       ├── zh_CN.lang
+│       └── zh_TW.lang
 └── scripts/
     ├── main.js      # Command registration, ActionBar loop, suppression contract
+    ├── i18n.js      # RawMessage translation helpers and console English fallback
     ├── metrics.js   # Tick-anchored rolling TPS/MSPT windows and spike tracking
-    ├── scanner.js   # runJob chunk, dropped-item, and player-density scanners
+    ├── scanner.js   # runJob chunk, entity-type, dropped-item, and player-density scanners
     ├── probe.js     # On-demand event-rate probe with zero idle subscriptions
     └── format.js    # Chat and ActionBar formatting helpers
 ```

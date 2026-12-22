@@ -27,6 +27,14 @@ import {
     stripNamespace,
 } from "./format.js";
 import {
+    tr,
+    prefixed,
+    linesRaw,
+    dimRaw,
+    stripSectionCodes,
+    renderRawFallback,
+} from "./i18n.js";
+import {
     startMetricsLoop,
     getLatestMetrics,
     getMultiWindowStats,
@@ -56,10 +64,6 @@ const MAX_MUTE_TICKS = 12000;
 
 const mutedUntilTick = new Map();
 
-function stripSectionCodes(text) {
-    return String(text).replace(/§[0-9a-fk-or]/gi, "");
-}
-
 function getSourcePlayer(origin) {
     const entity = origin?.sourceEntity;
     if (!entity || entity.typeId !== "minecraft:player") return null;
@@ -73,8 +77,12 @@ function reply(origin, message) {
             player.sendMessage(message);
         } catch {}
     } else {
-        console.log(stripSectionCodes(message));
+        console.log(stripSectionCodes(renderRawFallback(message)));
     }
+}
+
+function sendError(origin, key, args) {
+    reply(origin, prefixed("§c", key, args));
 }
 
 function formatUptime(ms) {
@@ -95,6 +103,17 @@ function isActionBarMuted(player, tick) {
         mutedUntilTick.delete(player.id);
     }
     return false;
+}
+
+function formatDimsRaw(dimTotals) {
+    const rawtext = [];
+    const entries = Object.entries(dimTotals);
+    entries.forEach(([d, c], idx) => {
+        if (idx > 0) rawtext.push({ text: " §8| §r" });
+        rawtext.push(dimRaw(d));
+        rawtext.push({ text: `:${c}` });
+    });
+    return { rawtext };
 }
 
 // External suppression contract for third-party / server compat patches.
@@ -142,13 +161,15 @@ function updateScoreboard(tps, mspt) {
 }
 
 function broadcastSpikeAlert(spike) {
-    const line =
-        `§c§l[LoadStone] Spike:§r ${formatMsptValue(spike.mspt, 1)}` +
-        ` §7| TPS ${formatTpsValue(spike.tps, 1)} §7| players=${spike.players}`;
+    const msg = prefixed("§c§l", "ls.spike.alert", [
+        `§r${formatMsptValue(spike.mspt, 1)}`,
+        formatTpsValue(spike.tps, 1),
+        String(spike.players),
+    ]);
     try {
         for (const p of world.getAllPlayers()) {
             if (p.hasTag(TAG_MONITOR)) {
-                p.sendMessage(line);
+                p.sendMessage(msg);
             }
         }
     } catch {}
@@ -172,14 +193,14 @@ function handleToggleHud(tag, label, origin, state) {
     if (!player) {
         return {
             status: CustomCommandStatus.Failure,
-            message: "§cThis command can only be used by a player.",
+            message: renderRawFallback(prefixed("§c", "ls.err.player_only")),
         };
     }
     const s = state === undefined || state === null ? "" : String(state).toLowerCase().trim();
     if (s !== "" && s !== "on" && s !== "off" && s !== "once") {
         return {
             status: CustomCommandStatus.Failure,
-            message: `§cUsage: /${label.toLowerCase()} [on|off|once]`,
+            message: renderRawFallback(prefixed("§c", "ls.err.usage_hud", [label.toLowerCase()])),
         };
     }
     system.run(() => {
@@ -196,7 +217,9 @@ function handleToggleHud(tag, label, origin, state) {
         const enable = s === "" ? !player.hasTag(tag) : s === "on";
         if (enable) player.addTag(tag);
         else player.removeTag(tag);
-        player.sendMessage(`§e[LoadStone] ${label} display ${enable ? "§aON" : "§cOFF"}§r`);
+        player.sendMessage(
+            prefixed("§e", "ls.hud.toggled", [label, tr(enable ? "ls.state.on" : "ls.state.off")]),
+        );
     });
     return { status: CustomCommandStatus.Success };
 }
@@ -214,35 +237,62 @@ function handleHealth(origin) {
             online = world.getAllPlayers().length;
         } catch {}
 
-        const lines = [
-            "§e§l[LoadStone] Health Overview§r",
+        const parts = [
+            tr("ls.health.title"),
             formatMultiWindowTps(windows).replace("§e§l[LoadStone]§r ", "  "),
             formatMultiWindowMspt(windows).replace("§e§l[LoadStone]§r ", "  "),
-            `  §7Now:§r ${formatTpsValue(latest.tps, 1)} TPS §8| ${formatMsptValue(latest.mspt, 1)} MSPT §8| §7Players:§r ${online} §8| §7Up:§r ${formatUptime(getUptimeMs())}`,
+            tr("ls.health.now", [
+                formatTpsValue(latest.tps, 1),
+                formatMsptValue(latest.mspt, 1),
+                String(online),
+                formatUptime(getUptimeMs()),
+            ]),
         ];
 
         if (spikes.worst) {
-            lines.push(
-                `  §7Spikes (≥${spikes.thresholdMs}ms):§r ${spikes.totalCount} total, worst ${formatMsptValue(spikes.worst.mspt, 1)}` +
-                ` §7(${formatTpsValue(spikes.worst.tps, 1)} TPS, ${formatDurationAgo(now - spikes.worst.ts)})`,
+            parts.push(
+                tr("ls.health.spikes_summary", [
+                    String(spikes.thresholdMs),
+                    String(spikes.totalCount),
+                    formatMsptValue(spikes.worst.mspt, 1),
+                    formatTpsValue(spikes.worst.tps, 1),
+                    formatDurationAgo(now - spikes.worst.ts),
+                ]),
             );
         } else {
-            lines.push(`  §7Spikes (≥${spikes.thresholdMs}ms):§r §7none recorded`);
+            parts.push(tr("ls.health.spikes_none", [String(spikes.thresholdMs)]));
         }
 
         if (snap) {
             const dims = Object.entries(snap.dimTotals)
                 .map(([d, c]) => `${formatDimensionName(d)}=${c}`)
                 .join(", ");
-            lines.push(
-                `  §7Last scan (${formatDurationAgo(now - snap.ts)}):§r ${snap.totalEntities} entities §7(${dims})`,
+            parts.push(
+                tr("ls.health.last_scan", [
+                    formatDurationAgo(now - snap.ts),
+                    String(snap.totalEntities),
+                    dims,
+                ]),
             );
         }
 
-        lines.push("  §8Note: <50ms MSPT is hidden by the 20 TPS sleep floor; >50ms is real overload time.");
-        reply(origin, lines.join("\n"));
+        parts.push(tr("ls.health.note"));
+        reply(origin, linesRaw(parts));
     });
     return { status: CustomCommandStatus.Success };
+}
+
+function handleScanReject(origin, reason) {
+    if (reason.startsWith("A scan is already running")) {
+        sendError(origin, "ls.err.scan_busy");
+        return;
+    }
+    const m = reason.match(/\(([\d.]+)s left\)/);
+    if (m) {
+        sendError(origin, "ls.err.scan_cooldown", [m[1]]);
+        return;
+    }
+    reply(origin, `§c[LoadStone] ${reason}`);
 }
 
 function handleTop(origin, dimension, limit) {
@@ -250,7 +300,7 @@ function handleTop(origin, dimension, limit) {
     if (!dimArg) {
         return {
             status: CustomCommandStatus.Failure,
-            message: "§cDimension must be: all | overworld | nether | the_end",
+            message: renderRawFallback(prefixed("§c", "ls.err.usage_dim")),
         };
     }
     const count = limit === undefined || limit === null ? 5 : Math.min(15, Math.max(1, limit));
@@ -260,38 +310,45 @@ function handleTop(origin, dimension, limit) {
             dimArg,
             limit: count,
             onDone: report => {
-                const dims = Object.entries(report.dimTotals)
-                    .map(([d, c]) => `${formatDimensionName(d)}:${c}`)
-                    .join(" §8| §r");
-                const lines = [
-                    `§e§l[LoadStone] Top ${report.topChunks.length} Chunks§r §7(${report.totalEntities} entities, ${report.durationMs}ms)`,
-                    `  §7Dims:§r ${dims}`,
+                const parts = [
+                    tr("ls.top.title", [
+                        String(report.topChunks.length),
+                        String(report.totalEntities),
+                        String(report.durationMs),
+                    ]),
+                    tr("ls.top.dims", [formatDimsRaw(report.dimTotals)]),
                 ];
                 if (report.skipped > 0) {
-                    lines.push(`  §8Skipped ${report.skipped} entities invalidated mid-scan.`);
+                    parts.push(tr("ls.scan.skipped", [String(report.skipped)]));
                 }
                 if (!report.topChunks.length) {
-                    lines.push("  §7No loaded entities found.");
+                    parts.push(tr("ls.scan.none_entities"));
                 } else {
                     report.topChunks.forEach((c, idx) => {
-                        lines.push(
-                            `  §6#${idx + 1}§r §b${formatDimensionName(c.dimId)}§r ` +
-                            `chunk §f(${c.cx}, ${c.cz})§r §7tp (${c.centerX}, ~, ${c.centerZ})§r ` +
-                            `§e${c.total}§r §7[${formatTopCounts(c.topTypes, 3)}§7]`,
-                        );
+                        parts.push({
+                            rawtext: [
+                                { text: `  §6#${idx + 1}§r §b` },
+                                dimRaw(c.dimId),
+                                {
+                                    text:
+                                        `§r §f(${c.cx}, ${c.cz})§r §7tp (${c.centerX}, ~, ${c.centerZ})§r ` +
+                                        `§e${c.total}§r §7[${formatTopCounts(c.topTypes, 3)}§7]`,
+                                },
+                            ],
+                        });
                     });
                 }
-                reply(origin, lines.join("\n"));
+                reply(origin, linesRaw(parts));
             },
             onError: err => {
-                reply(origin, `§c[LoadStone] Chunk scan failed: ${err}`);
+                sendError(origin, "ls.err.scan_failed", [String(err)]);
             },
         });
 
         if (!res.ok) {
-            reply(origin, `§c[LoadStone] ${res.reason}`);
+            handleScanReject(origin, res.reason);
         } else {
-            reply(origin, `§7[LoadStone] Scanning loaded chunks (${dimArg})...`);
+            reply(origin, prefixed("§7", "ls.scan.chunks_start", [dimArg === "all" ? "all" : dimRaw(dimArg)]));
         }
     });
     return { status: CustomCommandStatus.Success };
@@ -302,7 +359,7 @@ function handleEntities(origin, dimension, limit) {
     if (!dimArg) {
         return {
             status: CustomCommandStatus.Failure,
-            message: "§cDimension must be: all | overworld | nether | the_end",
+            message: renderRawFallback(prefixed("§c", "ls.err.usage_dim")),
         };
     }
     const count = limit === undefined || limit === null ? 10 : Math.min(25, Math.max(1, limit));
@@ -312,39 +369,38 @@ function handleEntities(origin, dimension, limit) {
             dimArg,
             limit: count,
             onDone: report => {
-                const dims = Object.entries(report.dimTotals)
-                    .map(([d, c]) => `${formatDimensionName(d)}:${c}`)
-                    .join(" §8| §r");
-                const lines = [
-                    `§e§l[LoadStone] Entity Types§r §7(${report.totalEntities} total, ${report.uniqueTypes} types, ${report.durationMs}ms)`,
-                    `  §7Dims:§r ${dims}`,
+                const parts = [
+                    tr("ls.entities.title", [
+                        String(report.totalEntities),
+                        String(report.uniqueTypes),
+                        String(report.durationMs),
+                    ]),
+                    tr("ls.top.dims", [formatDimsRaw(report.dimTotals)]),
                 ];
                 if (report.skipped > 0) {
-                    lines.push(`  §8Skipped ${report.skipped} entities invalidated mid-scan.`);
+                    parts.push(tr("ls.scan.skipped", [String(report.skipped)]));
                 }
                 if (!report.topTypes.length) {
-                    lines.push("  §7No loaded entities found.");
+                    parts.push(tr("ls.scan.none_entities"));
                 } else {
                     report.topTypes.forEach(([typeId, num], idx) => {
                         const pct = report.totalEntities > 0
                             ? ((num / report.totalEntities) * 100).toFixed(1)
                             : "0.0";
-                        lines.push(
-                            `  §6#${idx + 1}§r ${stripNamespace(typeId)} §e${num}§r §7(${pct}%)`,
-                        );
+                        parts.push(`  §6#${idx + 1}§r ${stripNamespace(typeId)} §e${num}§r §7(${pct}%)`);
                     });
                 }
-                reply(origin, lines.join("\n"));
+                reply(origin, linesRaw(parts));
             },
             onError: err => {
-                reply(origin, `§c[LoadStone] Entity scan failed: ${err}`);
+                sendError(origin, "ls.err.scan_failed", [String(err)]);
             },
         });
 
         if (!res.ok) {
-            reply(origin, `§c[LoadStone] ${res.reason}`);
+            handleScanReject(origin, res.reason);
         } else {
-            reply(origin, `§7[LoadStone] Scanning entity types (${dimArg})...`);
+            reply(origin, prefixed("§7", "ls.scan.entities_start", [dimArg === "all" ? "all" : dimRaw(dimArg)]));
         }
     });
     return { status: CustomCommandStatus.Success };
@@ -355,7 +411,7 @@ function handleItems(origin, dimension, limit) {
     if (!dimArg) {
         return {
             status: CustomCommandStatus.Failure,
-            message: "§cDimension must be: all | overworld | nether | the_end",
+            message: renderRawFallback(prefixed("§c", "ls.err.usage_dim")),
         };
     }
     const count = limit === undefined || limit === null ? 5 : Math.min(15, Math.max(1, limit));
@@ -365,38 +421,45 @@ function handleItems(origin, dimension, limit) {
             dimArg,
             limit: count,
             onDone: report => {
-                const lines = [
-                    `§e§l[LoadStone] Dropped Items§r §7(${report.totalStacks} stacks, ${report.totalAmount} items, ${report.durationMs}ms)`,
+                const parts = [
+                    tr("ls.items.title", [
+                        String(report.totalStacks),
+                        String(report.totalAmount),
+                        String(report.durationMs),
+                    ]),
                 ];
                 if (report.topChunk) {
                     const tc = report.topChunk;
-                    lines.push(
-                        `  §7Top chunk:§r §b${formatDimensionName(tc.dimId)}§r ` +
-                        `§f(${tc.cx}, ${tc.cz})§r §7tp (${tc.centerX}, ~, ${tc.centerZ})§r ` +
-                        `§e${tc.stacks} stacks§r (${tc.amount} items)`,
+                    parts.push(
+                        tr("ls.items.top_chunk", [
+                            { rawtext: [{ text: "§b" }, dimRaw(tc.dimId), { text: "§r" }] },
+                            String(tc.cx),
+                            String(tc.cz),
+                            String(tc.centerX),
+                            String(tc.centerZ),
+                            String(tc.stacks),
+                            String(tc.amount),
+                        ]),
                     );
                 }
                 if (!report.topItems.length) {
-                    lines.push("  §7No dropped items found.");
+                    parts.push(tr("ls.scan.none_items"));
                 } else {
                     report.topItems.forEach((item, idx) => {
-                        lines.push(
-                            `  §6#${idx + 1}§r ${stripNamespace(item.id)} ` +
-                            `§e${item.amount}§r §7(${item.stacks} stacks)`,
-                        );
+                        parts.push(`  §6#${idx + 1}§r ${stripNamespace(item.id)} §e${item.amount}§r §7(${item.stacks})`);
                     });
                 }
-                reply(origin, lines.join("\n"));
+                reply(origin, linesRaw(parts));
             },
             onError: err => {
-                reply(origin, `§c[LoadStone] Item scan failed: ${err}`);
+                sendError(origin, "ls.err.scan_failed", [String(err)]);
             },
         });
 
         if (!res.ok) {
-            reply(origin, `§c[LoadStone] ${res.reason}`);
+            handleScanReject(origin, res.reason);
         } else {
-            reply(origin, `§7[LoadStone] Scanning dropped items (${dimArg})...`);
+            reply(origin, prefixed("§7", "ls.scan.items_start", [dimArg === "all" ? "all" : dimRaw(dimArg)]));
         }
     });
     return { status: CustomCommandStatus.Success };
@@ -411,30 +474,41 @@ function handlePlayers(origin, radius, limit) {
             radius: r,
             limit: count,
             onDone: report => {
-                const lines = [
-                    `§e§l[LoadStone] Player Density§r §7(r=${report.radius}, ${report.playerCount} players, ${report.durationMs}ms)`,
+                const parts = [
+                    tr("ls.players.title", [
+                        String(report.radius),
+                        String(report.playerCount),
+                        String(report.durationMs),
+                    ]),
                 ];
                 if (!report.topPlayers.length) {
-                    lines.push("  §7No online players found.");
+                    parts.push(tr("ls.scan.none_players"));
                 } else {
                     report.topPlayers.forEach((p, idx) => {
-                        lines.push(
-                            `  §6#${idx + 1}§r §f${p.name}§r §7(${formatDimensionName(p.dimId)} ${p.x}, ${p.y}, ${p.z})§r ` +
-                            `§e${p.count}§r §7[${formatTopCounts(p.topTypes, 3)}§7]`,
-                        );
+                        parts.push({
+                            rawtext: [
+                                { text: `  §6#${idx + 1}§r §f${p.name}§r §7(` },
+                                dimRaw(p.dimId),
+                                {
+                                    text:
+                                        ` ${p.x}, ${p.y}, ${p.z})§r §e${p.count}§r ` +
+                                        `§7[${formatTopCounts(p.topTypes, 3)}§7]`,
+                                },
+                            ],
+                        });
                     });
                 }
-                reply(origin, lines.join("\n"));
+                reply(origin, linesRaw(parts));
             },
             onError: err => {
-                reply(origin, `§c[LoadStone] Player scan failed: ${err}`);
+                sendError(origin, "ls.err.scan_failed", [String(err)]);
             },
         });
 
         if (!res.ok) {
-            reply(origin, `§c[LoadStone] ${res.reason}`);
+            handleScanReject(origin, res.reason);
         } else {
-            reply(origin, `§7[LoadStone] Scanning nearby entities (r=${r})...`);
+            reply(origin, prefixed("§7", "ls.scan.players_start", [String(r)]));
         }
     });
     return { status: CustomCommandStatus.Success };
@@ -447,61 +521,67 @@ function handleMonitor(origin, mode, thresholdMs) {
     system.run(() => {
         if (arg === "reset") {
             resetSpikes();
-            reply(origin, "§e[LoadStone] Spike history cleared.");
+            reply(origin, prefixed("§e", "ls.monitor.cleared"));
             return;
         }
         if (arg === "history") {
             const now = Date.now();
             const spikes = getSpikeSummary();
-            const lines = [
-                `§e§l[LoadStone] Spike History§r §7(threshold ≥${spikes.thresholdMs}ms, ${spikes.totalCount} total)`,
+            const parts = [
+                tr("ls.monitor.history_title", [String(spikes.thresholdMs), String(spikes.totalCount)]),
             ];
             if (spikes.worst) {
-                lines.push(
-                    `  §7Worst:§r ${formatMsptValue(spikes.worst.mspt, 1)} §8| ` +
-                    `${formatTpsValue(spikes.worst.tps, 1)} TPS §8| ` +
-                    `§7players=${spikes.worst.players}, ${formatDurationAgo(now - spikes.worst.ts)}`,
+                parts.push(
+                    tr("ls.monitor.history_worst", [
+                        formatMsptValue(spikes.worst.mspt, 1),
+                        formatTpsValue(spikes.worst.tps, 1),
+                        String(spikes.worst.players),
+                        formatDurationAgo(now - spikes.worst.ts),
+                    ]),
                 );
             }
             if (!spikes.recent.length) {
-                lines.push("  §7No spikes recorded.");
+                parts.push(tr("ls.monitor.history_none"));
             } else {
                 spikes.recent.forEach((s, idx) => {
-                    lines.push(
+                    parts.push(
                         `  §6#${idx + 1}§r ${formatMsptValue(s.mspt, 1)} §8| ` +
                         `${formatTpsValue(s.tps, 1)} TPS §8| ` +
                         `§7p=${s.players}, ${formatDurationAgo(now - s.ts)}`,
                     );
                 });
             }
-            reply(origin, lines.join("\n"));
+            reply(origin, linesRaw(parts));
             return;
         }
         if (arg === "set") {
             if (thresholdMs === undefined || thresholdMs === null) {
-                reply(origin, "§cUsage: /loadstone:monitor set <thresholdMs>");
+                sendError(origin, "ls.err.usage_monitor_set");
                 return;
             }
             const val = setSpikeThresholdMs(thresholdMs);
-            reply(origin, `§e[LoadStone] Spike alert threshold set to §f${val}ms§e.`);
+            reply(origin, prefixed("§e", "ls.monitor.threshold_set", [String(val)]));
             return;
         }
         if (arg !== "" && arg !== "on" && arg !== "off") {
-            reply(origin, "§cUsage: /loadstone:monitor [on|off|set|history|reset] [thresholdMs]");
+            sendError(origin, "ls.err.usage_monitor");
             return;
         }
         if (thresholdMs !== undefined && thresholdMs !== null) {
             setSpikeThresholdMs(thresholdMs);
         }
         if (!player) {
-            reply(origin, `§e[LoadStone] Threshold is currently ${getSpikeThresholdMs()}ms. Pass 'set <ms>' or 'reset'.`);
+            reply(origin, prefixed("§e", "ls.monitor.console_info", [String(getSpikeThresholdMs())]));
             return;
         }
         const enable = arg === "" ? !player.hasTag(TAG_MONITOR) : arg === "on";
         if (enable) player.addTag(TAG_MONITOR);
         else player.removeTag(TAG_MONITOR);
         player.sendMessage(
-            `§e[LoadStone] Spike monitor ${enable ? "§aON" : "§cOFF"}§r §7(threshold: ${getSpikeThresholdMs()}ms)`,
+            prefixed("§e", "ls.monitor.toggled", [
+                tr(enable ? "ls.state.on" : "ls.state.off"),
+                String(getSpikeThresholdMs()),
+            ]),
         );
     });
     return { status: CustomCommandStatus.Success };
@@ -510,8 +590,9 @@ function handleMonitor(origin, mode, thresholdMs) {
 function formatProbeReport(report) {
     const sec = report.elapsedSec;
     const rate = n => `${(n / sec).toFixed(1)}/s`;
-    const lines = [
-        `§e§l[LoadStone] Event Probe (${report.reason}, ${sec.toFixed(1)}s)§r`,
+    const reasonKey = report.reason === "complete" ? "ls.probe.reason_complete" : "ls.probe.reason_stopped";
+    const parts = [
+        tr("ls.probe.title", [tr(reasonKey), sec.toFixed(1)]),
         `  §7entitySpawn:§r ${report.counts.entitySpawn} §7(${rate(report.counts.entitySpawn)})`,
         `  §7entityLoad:§r ${report.counts.entityLoad} §7(${rate(report.counts.entityLoad)})`,
         `  §7entityDie:§r ${report.counts.entityDie} §7(${rate(report.counts.entityDie)})`,
@@ -521,22 +602,22 @@ function formatProbeReport(report) {
         `  §7projectileHit:§r ${report.counts.projectileHit} §7(${rate(report.counts.projectileHit)})`,
     ];
     if (report.topSpawns.length) {
-        lines.push(`  §7Top spawns:§r ${formatTopCounts(report.topSpawns, 3)}`);
+        parts.push(tr("ls.probe.top_spawns", [formatTopCounts(report.topSpawns, 3)]));
     }
     if (report.topDeaths.length) {
-        lines.push(`  §7Top deaths:§r ${formatTopCounts(report.topDeaths, 3)}`);
+        parts.push(tr("ls.probe.top_deaths", [formatTopCounts(report.topDeaths, 3)]));
     }
     if (report.unavailable.length) {
-        lines.push(`  §8Unavailable signals: ${report.unavailable.join(", ")}`);
+        parts.push(tr("ls.probe.unavailable", [report.unavailable.join(", ")]));
     }
-    return lines.join("\n");
+    return linesRaw(parts);
 }
 
 function handleProbe(origin, seconds) {
     if (seconds === 0) {
         system.run(() => {
             if (!isProbeActive()) {
-                reply(origin, "§7[LoadStone] No active probe.");
+                reply(origin, prefixed("§7", "ls.probe.none"));
                 return;
             }
             stopProbe("stopped");
@@ -548,7 +629,7 @@ function handleProbe(origin, seconds) {
     if (duration < 0) {
         return {
             status: CustomCommandStatus.Failure,
-            message: "§cUsage: /loadstone:probe [seconds(5-120)|0 to stop]",
+            message: renderRawFallback(prefixed("§c", "ls.err.usage_probe")),
         };
     }
 
@@ -557,11 +638,22 @@ function handleProbe(origin, seconds) {
             reply(origin, formatProbeReport(report));
         });
         if (!res.ok) {
-            reply(origin, `§c[LoadStone] ${res.reason}`);
+            const m = res.reason.match(/\((\d+)s left\)/);
+            if (m) sendError(origin, "ls.err.probe_busy", [m[1]]);
+            else reply(origin, `§c[LoadStone] ${res.reason}`);
             return;
         }
-        const warn = res.unavailable.length ? ` §8(unavailable: ${res.unavailable.join(", ")})` : "";
-        reply(origin, `§e[LoadStone] Event probe started for §f${res.durationSec}s§e.${warn}`);
+        if (res.unavailable.length) {
+            reply(
+                origin,
+                prefixed("§e", "ls.probe.started_warn", [
+                    String(res.durationSec),
+                    res.unavailable.join(", "),
+                ]),
+            );
+        } else {
+            reply(origin, prefixed("§e", "ls.probe.started", [String(res.durationSec)]));
+        }
     });
     return { status: CustomCommandStatus.Success };
 }
@@ -570,19 +662,19 @@ function handleHelp(origin) {
     system.run(() => {
         reply(
             origin,
-            [
-                "§e§l[LoadStone] Commands§r",
-                "  §f/loadstone§7 - List LoadStone commands",
-                "  §f/tps [on|off|once]§7 - Toggle TPS HUD or print rolling windows",
-                "  §f/mspt [on|off|once]§7 - Toggle MSPT HUD or print rolling windows",
-                "  §f/loadstone:health§7 - TPS/MSPT overview, uptime, spike summary",
-                "  §f/loadstone:top [dim] [limit]§7 - Loaded chunk entity hotspots (OP)",
-                "  §f/loadstone:entities [dim] [limit]§7 - Global entity type ranking (OP)",
-                "  §f/loadstone:items [dim] [limit]§7 - Dropped item breakdown (OP)",
-                "  §f/loadstone:players [radius] [limit]§7 - Nearby entity density per player (OP)",
-                "  §f/loadstone:monitor [on|off|set|history|reset] [ms]§7 - Spike alert control (OP)",
-                "  §f/loadstone:probe [seconds]§7 - Event-rate probe, 0 stops (OP)",
-            ].join("\n"),
+            linesRaw([
+                tr("ls.help.title"),
+                tr("ls.help.loadstone"),
+                tr("ls.help.tps"),
+                tr("ls.help.mspt"),
+                tr("ls.help.health"),
+                tr("ls.help.top"),
+                tr("ls.help.entities"),
+                tr("ls.help.items"),
+                tr("ls.help.players"),
+                tr("ls.help.monitor"),
+                tr("ls.help.probe"),
+            ]),
         );
     });
     return { status: CustomCommandStatus.Success };
@@ -592,7 +684,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:tps",
-            description: "Toggle TPS ActionBar display (on|off|once).",
+            description: "ls.cmd.tps.desc",
             permissionLevel: CommandPermissionLevel.Any,
             optionalParameters: [{ type: CustomCommandParamType.String, name: "state" }],
             cheatsRequired: false,
@@ -603,7 +695,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:mspt",
-            description: "Toggle MSPT ActionBar display (on|off|once).",
+            description: "ls.cmd.mspt.desc",
             permissionLevel: CommandPermissionLevel.Any,
             optionalParameters: [{ type: CustomCommandParamType.String, name: "state" }],
             cheatsRequired: false,
@@ -614,7 +706,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:health",
-            description: "Show rolling TPS/MSPT, uptime, and spike summary.",
+            description: "ls.cmd.health.desc",
             permissionLevel: CommandPermissionLevel.Any,
             cheatsRequired: false,
         },
@@ -624,7 +716,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:loadstone",
-            description: "List LoadStone commands.",
+            description: "ls.cmd.help.desc",
             permissionLevel: CommandPermissionLevel.Any,
             cheatsRequired: false,
         },
@@ -634,7 +726,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:top",
-            description: "Find loaded chunks with the most entities.",
+            description: "ls.cmd.top.desc",
             permissionLevel: CommandPermissionLevel.GameDirectors,
             optionalParameters: [
                 { type: CustomCommandParamType.String, name: "dimension" },
@@ -648,7 +740,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:entities",
-            description: "Rank loaded entity types globally across dimensions.",
+            description: "ls.cmd.entities.desc",
             permissionLevel: CommandPermissionLevel.GameDirectors,
             optionalParameters: [
                 { type: CustomCommandParamType.String, name: "dimension" },
@@ -662,7 +754,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:items",
-            description: "Break down dropped items by item ID and top chunk.",
+            description: "ls.cmd.items.desc",
             permissionLevel: CommandPermissionLevel.GameDirectors,
             optionalParameters: [
                 { type: CustomCommandParamType.String, name: "dimension" },
@@ -676,7 +768,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:players",
-            description: "Rank online players by nearby entity count.",
+            description: "ls.cmd.players.desc",
             permissionLevel: CommandPermissionLevel.GameDirectors,
             optionalParameters: [
                 { type: CustomCommandParamType.Integer, name: "radius" },
@@ -690,7 +782,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:monitor",
-            description: "Toggle spike alerts, inspect history, or set threshold ms.",
+            description: "ls.cmd.monitor.desc",
             permissionLevel: CommandPermissionLevel.GameDirectors,
             optionalParameters: [
                 { type: CustomCommandParamType.String, name: "mode" },
@@ -704,7 +796,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:probe",
-            description: "Run an on-demand event-rate probe (seconds, 0 to stop).",
+            description: "ls.cmd.probe.desc",
             permissionLevel: CommandPermissionLevel.GameDirectors,
             optionalParameters: [{ type: CustomCommandParamType.Integer, name: "seconds" }],
             cheatsRequired: false,
