@@ -4,6 +4,7 @@
 
 import { world, system } from "@minecraft/server";
 import { MSPT_FLOOR_EPSILON } from "./format.js";
+import { getLastSnapshot } from "./scanner.js";
 
 const WINDOW_DEFS = [
     ["5s", 5],
@@ -158,20 +159,26 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
         }
 
         if (mspt >= spikeThresholdMs) {
-            let players = 0;
-            let playerCoords = [];
-            try {
-                const list = world.getAllPlayers();
-                players = list.length;
-                if (mspt >= SEVERE_LOG_THRESHOLD_MS && now - lastSevereLogAt >= SEVERE_LOG_COOLDOWN_MS) {
-                    playerCoords = list.slice(0, 12).map(p => {
-                        const loc = p.location;
-                        const dim = p.dimension.id.replace("minecraft:", "");
-                        return `${p.name}@${dim}(${Math.floor(loc.x)},${Math.floor(loc.z)})`;
-                    });
+            const snap = getLastSnapshot();
+            let topDim = null;
+            let topDimCount = 0;
+            if (snap && snap.dimTotals) {
+                for (const [d, c] of Object.entries(snap.dimTotals)) {
+                    if (c > topDimCount) {
+                        topDim = d;
+                        topDimCount = c;
+                    }
                 }
-            } catch {}
-            const spike = { ts: now, tick, tps, mspt, players };
+            }
+            const spike = {
+                ts: now,
+                tick,
+                tps,
+                mspt,
+                entities: snap ? snap.totalEntities : null,
+                topDim,
+                topDimCount,
+            };
             totalSpikeCount += 1;
             recentSpikes.unshift(spike);
             if (recentSpikes.length > MAX_SPIKES) recentSpikes.pop();
@@ -180,9 +187,20 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
             }
             if (mspt >= SEVERE_LOG_THRESHOLD_MS && now - lastSevereLogAt >= SEVERE_LOG_COOLDOWN_MS) {
                 lastSevereLogAt = now;
+                let playerCoords = [];
+                try {
+                    playerCoords = world.getAllPlayers().slice(0, 12).map(p => {
+                        const loc = p.location;
+                        const dim = p.dimension.id.replace("minecraft:", "");
+                        return `${p.name}@${dim}(${Math.floor(loc.x)},${Math.floor(loc.z)})`;
+                    });
+                } catch {}
+                const entInfo = spike.entities !== null
+                    ? ` | entities=${spike.entities}${spike.topDim ? `(${spike.topDim}:${spike.topDimCount})` : ""}`
+                    : "";
                 const where = playerCoords.length ? playerCoords.join(", ") : "no players";
                 console.warn(
-                    `[LoadStone] Severe spike: ${mspt.toFixed(1)}ms (${Math.min(20, tps).toFixed(1)} TPS) | ${where}`,
+                    `[LoadStone] Severe spike: ${mspt.toFixed(1)}ms (${Math.min(20, tps).toFixed(1)} TPS)${entInfo} | ${where}`,
                 );
             }
             if (onSpikeAlert && now - lastSpikeAlertAt >= SPIKE_ALERT_COOLDOWN_MS) {

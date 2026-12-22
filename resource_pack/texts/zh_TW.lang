@@ -51,13 +51,14 @@ ls.items.title=§e§l[LoadStone] 掉落物明細§r §7(%1 組, %2 個, %3ms)
 ls.items.top_chunk=  §7最密集區塊:§r %1 §f(%2, %3)§r §7tp (%4, ~, %5)§r §e%6 組§r (%7 個)
 ls.players.title=§e§l[LoadStone] 玩家周邊密度§r §7(r=%1, %2 名玩家, %3ms)
 
-ls.spike.alert=尖峰告警: %1 §7| TPS %2 §7| 在線=%3
+ls.spike.alert=尖峰告警: %1 §7| TPS %2 §7| 實體 %3
+ls.spike.entities_short=實體 %1
 ls.monitor.cleared=已清空尖峰歷史紀錄。
 ls.monitor.threshold_set=尖峰告警閾值已設為 §f%1ms§e。
 ls.monitor.console_info=目前閾值為 %1ms，請使用 'set <ms>' 或 'reset'。
 ls.monitor.toggled=尖峰告警 %1 §7(閾值: %2ms)
 ls.monitor.history_title=§e§l[LoadStone] 尖峰歷史§r §7(閾值 ≥%1ms, 共 %2 次)
-ls.monitor.history_worst=  §7最高:§r %1 §8| %2 TPS §8| §7在線=%3, %4
+ls.monitor.history_worst=  §7最高:§r %1 §8| %2 TPS §8| §7實體 %3, %4
 ls.monitor.history_none=  §7暫無尖峰紀錄。
 
 ls.probe.none=目前沒有執行中的探針。

@@ -187,11 +187,25 @@ function updateScoreboard(tps, mspt) {
     } catch {}
 }
 
+function formatSpikeEntityRaw(spike) {
+    if (spike.entities === null || spike.entities === undefined) return { text: "--" };
+    if (spike.topDim) {
+        return {
+            rawtext: [
+                { text: `${spike.entities} (` },
+                dimRaw(spike.topDim),
+                { text: `:${spike.topDimCount})` },
+            ],
+        };
+    }
+    return { text: String(spike.entities) };
+}
+
 function broadcastSpikeAlert(spike) {
     const msg = prefixed("§c§l", "ls.spike.alert", [
         `§r${formatMsptValue(spike.mspt, 1)}`,
         formatTpsValue(spike.tps, 1),
-        String(spike.players),
+        formatSpikeEntityRaw(spike),
     ]);
     try {
         for (const p of world.getAllPlayers()) {
@@ -593,7 +607,7 @@ function handleMonitor(origin, mode, thresholdMs) {
                 tr("ls.monitor.history_worst", [
                     formatMsptValue(spikes.worst.mspt, 1),
                     formatTpsValue(spikes.worst.tps, 1),
-                    String(spikes.worst.players),
+                    formatSpikeEntityRaw(spikes.worst),
                     formatDurationAgo(now - spikes.worst.ts),
                 ]),
             );
@@ -602,11 +616,13 @@ function handleMonitor(origin, mode, thresholdMs) {
             parts.push(tr("ls.monitor.history_none"));
         } else {
             spikes.recent.forEach((s, idx) => {
-                parts.push(
-                    `  §6#${idx + 1}§r ${formatMsptValue(s.mspt, 1)} §8| ` +
-                    `${formatTpsValue(s.tps, 1)} TPS §8| ` +
-                    `§7p=${s.players}, ${formatDurationAgo(now - s.ts)}`,
-                );
+                parts.push({
+                    rawtext: [
+                        { text: `  §6#${idx + 1}§r ${formatMsptValue(s.mspt, 1)} §8| ${formatTpsValue(s.tps, 1)} TPS §8| §7` },
+                        tr("ls.spike.entities_short", [formatSpikeEntityRaw(s)]),
+                        { text: `, ${formatDurationAgo(now - s.ts)}` },
+                    ],
+                });
             });
         }
         reply(origin, linesRaw(parts));

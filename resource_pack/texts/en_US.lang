@@ -51,13 +51,14 @@ ls.items.title=§e§l[LoadStone] Dropped Items§r §7(%1 stacks, %2 items, %3ms)
 ls.items.top_chunk=  §7Top chunk:§r %1 §f(%2, %3)§r §7tp (%4, ~, %5)§r §e%6 stacks§r (%7 items)
 ls.players.title=§e§l[LoadStone] Player Density§r §7(r=%1, %2 players, %3ms)
 
-ls.spike.alert=Spike: %1 §7| TPS %2 §7| players=%3
+ls.spike.alert=Spike: %1 §7| TPS %2 §7| entities %3
+ls.spike.entities_short=ent %1
 ls.monitor.cleared=Spike history cleared.
 ls.monitor.threshold_set=Spike alert threshold set to §f%1ms§e.
 ls.monitor.console_info=Threshold is currently %1ms. Pass 'set <ms>' or 'reset'.
 ls.monitor.toggled=Spike monitor %1 §7(threshold: %2ms)
 ls.monitor.history_title=§e§l[LoadStone] Spike History§r §7(threshold ≥%1ms, %2 total)
-ls.monitor.history_worst=  §7Worst:§r %1 §8| %2 TPS §8| §7players=%3, %4
+ls.monitor.history_worst=  §7Worst:§r %1 §8| %2 TPS §8| §7entities %3, %4
 ls.monitor.history_none=  §7No spikes recorded.
 
 ls.probe.none=No active probe.
