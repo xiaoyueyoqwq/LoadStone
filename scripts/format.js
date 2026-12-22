@@ -54,16 +54,16 @@ export function formatPerfActionBar(showTps, showMspt, tps, mspt) {
     const m = Math.round(mspt);
 
     if (showTps && !showMspt) {
-        return `§e§lTPS:§r${tpsColor(t)}${t}`;
+        return `§e§lTPS:${tpsColor(t)}${t}`;
     }
     if (!showTps && showMspt) {
-        return `§4§lMSPT:§r${msptColor(mspt)}${m}`;
+        return `§4§lMSPT:${msptColor(mspt)}${m}`;
     }
 
     const tpsText = `TPS:${t}`;
     const msptText = `MSPT:${m}`;
-    const tpsLine = padLineForCenter(`§e§lTPS:§r${tpsColor(t)}${t}`, msptText.length - tpsText.length);
-    const msptLine = padLineForCenter(`§4§lMSPT:§r${msptColor(mspt)}${m}`, tpsText.length - msptText.length);
+    const tpsLine = padLineForCenter(`§e§lTPS:${tpsColor(t)}${t}`, msptText.length - tpsText.length);
+    const msptLine = padLineForCenter(`§4§lMSPT:${msptColor(mspt)}${m}`, tpsText.length - msptText.length);
     return `${tpsLine}\n${msptLine}`;
 }
 
