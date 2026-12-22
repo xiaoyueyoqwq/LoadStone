@@ -16,6 +16,7 @@ const WINDOW_DEFS = [
 const MAX_HISTORY_MS = 900 * 1000;
 const MAX_SPIKES = 10;
 const SPIKE_ALERT_COOLDOWN_MS = 5000;
+const WARMUP_WINDOWS = 2;
 
 const samples = [];
 const recentSpikes = [];
@@ -35,6 +36,7 @@ let spikeThresholdMs = 60;
 let worstSpike = null;
 let lastSpikeAlertAt = 0;
 let totalSpikeCount = 0;
+let warmupRemaining = WARMUP_WINDOWS;
 
 export function getLatestMetrics() {
     return { tps: lastTps, mspt: lastMspt };
@@ -119,6 +121,7 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
     startedAt = lastMs;
     winTicks = 0;
     winMs = 0;
+    warmupRemaining = WARMUP_WINDOWS;
 
     intervalId = system.runInterval(() => {
         const now = Date.now();
@@ -139,6 +142,14 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
         const secs = elapsed / 1000;
         const tps = winTicks / secs;
         const mspt = winTicks > 0 ? winMs / winTicks : elapsed;
+
+        if (warmupRemaining > 0) {
+            warmupRemaining -= 1;
+            winStart = now;
+            winTicks = 0;
+            winMs = 0;
+            return;
+        }
 
         lastTps = tps;
         lastMspt = mspt;
