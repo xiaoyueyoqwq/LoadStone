@@ -7,6 +7,7 @@ export function stripNamespace(id) {
     return id.startsWith("minecraft:") ? id.slice(10) : id;
 }
 
+// ActionBar HUD palette: calm blue/yellow baseline, bold numbers, no green.
 export function tpsColor(tps) {
     if (tps >= 18.0) return "§3";
     if (tps >= 14.0) return "§e";
@@ -19,13 +20,26 @@ export function msptColor(mspt) {
     return "§c";
 }
 
+// Formal chat report palette: white/gray labels with standard green/yellow/red status values.
+export function reportTpsColor(tps) {
+    if (tps >= 18.0) return "§a";
+    if (tps >= 14.0) return "§e";
+    return "§c";
+}
+
+export function reportMsptColor(mspt) {
+    if (mspt <= 55.0) return "§a";
+    if (mspt <= 75.0) return "§e";
+    return "§c";
+}
+
 export function formatTpsValue(tps, digits = 1) {
     const capped = Math.min(20, Math.max(0, tps));
-    return `${tpsColor(capped)}${capped.toFixed(digits)}`;
+    return `${reportTpsColor(capped)}${capped.toFixed(digits)}`;
 }
 
 export function formatMsptValue(mspt, digits = 1) {
-    return `${msptColor(mspt)}${mspt.toFixed(digits)}ms`;
+    return `${reportMsptColor(mspt)}${mspt.toFixed(digits)}ms`;
 }
 
 export function formatMsptShort(mspt) {
@@ -88,7 +102,7 @@ export function formatMultiWindowTps(windows) {
         if (!stats) return `§7${label}:§8--`;
         return `§7${label}:§r${formatTpsValue(stats.tps, 1)}`;
     });
-    return `§e§l[LoadStone]§r TPS: ${parts.join(" §8| ")}`;
+    return `§e§l[LoadStone]§r §fTPS: ${parts.join(" §8| ")}`;
 }
 
 export function formatMultiWindowMspt(windows) {
@@ -96,5 +110,5 @@ export function formatMultiWindowMspt(windows) {
         if (!stats) return `§7${label}:§8--`;
         return `§7${label}:§r${formatMsptValue(stats.mspt, 1)}`;
     });
-    return `§e§l[LoadStone]§r MSPT: ${parts.join(" §8| ")}`;
+    return `§e§l[LoadStone]§r §fMSPT: ${parts.join(" §8| ")}`;
 }
