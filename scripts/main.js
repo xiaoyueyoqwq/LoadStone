@@ -136,7 +136,7 @@ function formatDimsRaw(dimTotals) {
     const rawtext = [];
     const entries = Object.entries(dimTotals);
     entries.forEach(([d, c], idx) => {
-        if (idx > 0) rawtext.push({ text: " §8| §r" });
+        if (idx > 0) rawtext.push({ text: " §8| §7" });
         rawtext.push(dimRaw(d));
         rawtext.push({ text: `:${c}` });
     });
