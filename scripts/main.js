@@ -386,7 +386,7 @@ function handlePlayers(origin, radius, limit) {
     return { status: CustomCommandStatus.Success };
 }
 
-function handleMonitor(origin, mode) {
+function handleMonitor(origin, mode, thresholdMs) {
     const arg = mode === undefined || mode === null ? "" : String(mode).toLowerCase().trim();
     const player = getSourcePlayer(origin);
 
@@ -396,17 +396,24 @@ function handleMonitor(origin, mode) {
             reply(origin, "§e[LoadStone] Spike history cleared.");
             return;
         }
-        if (/^\d+$/.test(arg)) {
-            const val = setSpikeThresholdMs(Number.parseInt(arg, 10));
+        if (arg === "set") {
+            if (thresholdMs === undefined || thresholdMs === null) {
+                reply(origin, "§cUsage: /loadstone:monitor set <thresholdMs>");
+                return;
+            }
+            const val = setSpikeThresholdMs(thresholdMs);
             reply(origin, `§e[LoadStone] Spike alert threshold set to §f${val}ms§e.`);
             return;
         }
         if (arg !== "" && arg !== "on" && arg !== "off") {
-            reply(origin, "§cUsage: /loadstone:monitor [on|off|<thresholdMs>|reset]");
+            reply(origin, "§cUsage: /loadstone:monitor [on|off|set|reset] [thresholdMs]");
             return;
         }
+        if (thresholdMs !== undefined && thresholdMs !== null) {
+            setSpikeThresholdMs(thresholdMs);
+        }
         if (!player) {
-            reply(origin, `§e[LoadStone] Threshold is currently ${getSpikeThresholdMs()}ms. Pass a number or 'reset'.`);
+            reply(origin, `§e[LoadStone] Threshold is currently ${getSpikeThresholdMs()}ms. Pass 'set <ms>' or 'reset'.`);
             return;
         }
         const enable = arg === "" ? !player.hasTag(TAG_MONITOR) : arg === "on";
@@ -442,9 +449,8 @@ function formatProbeReport(report) {
     return lines.join("\n");
 }
 
-function handleProbe(origin, arg) {
-    const s = arg === undefined || arg === null ? "" : String(arg).toLowerCase().trim();
-    if (s === "stop") {
+function handleProbe(origin, seconds) {
+    if (seconds === 0) {
         system.run(() => {
             if (!isProbeActive()) {
                 reply(origin, "§7[LoadStone] No active probe.");
@@ -455,15 +461,12 @@ function handleProbe(origin, arg) {
         return { status: CustomCommandStatus.Success };
     }
 
-    let duration = 10;
-    if (s !== "") {
-        if (!/^\d+$/.test(s)) {
-            return {
-                status: CustomCommandStatus.Failure,
-                message: "§cUsage: /loadstone:probe [seconds(5-120)|stop]",
-            };
-        }
-        duration = Number.parseInt(s, 10);
+    const duration = seconds === undefined || seconds === null ? 10 : seconds;
+    if (duration < 0) {
+        return {
+            status: CustomCommandStatus.Failure,
+            message: "§cUsage: /loadstone:probe [seconds(5-120)|0 to stop]",
+        };
     }
 
     system.run(() => {
@@ -493,8 +496,8 @@ function handleHelp(origin) {
                 "  §f/loadstone:top [dim] [limit]§7 - Loaded chunk entity hotspots (OP)",
                 "  §f/loadstone:items [dim] [limit]§7 - Dropped item breakdown (OP)",
                 "  §f/loadstone:players [radius] [limit]§7 - Nearby entity density per player (OP)",
-                "  §f/loadstone:monitor [on|off|ms|reset]§7 - Spike alert control (OP)",
-                "  §f/loadstone:probe [sec|stop]§7 - On-demand event-rate probe (OP)",
+                "  §f/loadstone:monitor [on|off|set|reset] [ms]§7 - Spike alert control (OP)",
+                "  §f/loadstone:probe [seconds]§7 - Event-rate probe, 0 stops (OP)",
             ].join("\n"),
         );
     });
@@ -589,23 +592,26 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:monitor",
-            description: "Toggle spike alerts or set threshold ms (on|off|ms|reset).",
+            description: "Toggle spike alerts or set threshold ms (on|off|set|reset).",
             permissionLevel: CommandPermissionLevel.GameDirectors,
-            optionalParameters: [{ type: CustomCommandParamType.String, name: "mode" }],
+            optionalParameters: [
+                { type: CustomCommandParamType.String, name: "mode" },
+                { type: CustomCommandParamType.Integer, name: "thresholdMs" },
+            ],
             cheatsRequired: false,
         },
-        (origin, mode) => handleMonitor(origin, mode),
+        (origin, mode, thresholdMs) => handleMonitor(origin, mode, thresholdMs),
     );
 
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:probe",
-            description: "Run an on-demand event-rate probe (seconds|stop).",
+            description: "Run an on-demand event-rate probe (seconds, 0 to stop).",
             permissionLevel: CommandPermissionLevel.GameDirectors,
-            optionalParameters: [{ type: CustomCommandParamType.String, name: "arg" }],
+            optionalParameters: [{ type: CustomCommandParamType.Integer, name: "seconds" }],
             cheatsRequired: false,
         },
-        (origin, arg) => handleProbe(origin, arg),
+        (origin, seconds) => handleProbe(origin, seconds),
     );
 });
 

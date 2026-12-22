@@ -34,8 +34,8 @@ All commands live under the `loadstone` namespace. Bare aliases such as `/tps` a
 | `/loadstone:top [dimension] [limit]` | GameDirectors | Rank loaded chunks by entity count with center coordinates for `/tp` |
 | `/loadstone:items [dimension] [limit]` | GameDirectors | Rank dropped items by total amount and report the heaviest chunk |
 | `/loadstone:players [radius] [limit]` | GameDirectors | Rank online players by nearby entity density |
-| `/loadstone:monitor [on\|off\|ms\|reset]` | GameDirectors | Toggle spike alerts, set threshold in ms, or clear spike history |
-| `/loadstone:probe [seconds\|stop]` | GameDirectors | Run an event-rate probe for 5 to 120 seconds, default 10 |
+| `/loadstone:monitor [on\|off\|set\|reset] [thresholdMs]` | GameDirectors | Toggle spike alerts, set threshold in ms, or clear spike history |
+| `/loadstone:probe [seconds]` | GameDirectors | Run an event-rate probe for 5 to 120 seconds, default 10, pass `0` to stop |
 
 Valid `dimension` values are `all`, `overworld`, `nether`, and `the_end`.
 
