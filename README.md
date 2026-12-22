@@ -23,20 +23,20 @@ LoadStone stays honest about what Bedrock's stable Script API exposes:
 
 ## Commands
 
-All commands live under the `loadstone` namespace. Bare aliases such as `/tps` and `/mspt` work as long as no other pack claims them.
+All subcommands work under `/loadstone <subcommand>` with enum tab-completion, and standalone aliases such as `/loadstone:health`, `/loadstone:top`, `/tps`, and `/mspt` are also kept for direct autocomplete hints. Operator checks run in script so Realm operators work reliably without cheats.
 
 | Command | Permission | Description |
 | --- | --- | --- |
 | `/tps [on\|off\|once]` | Any | Toggle TPS on the ActionBar or print rolling windows in chat |
 | `/mspt [on\|off\|once]` | Any | Toggle MSPT on the ActionBar or print rolling windows in chat |
-| `/loadstone:health` | Any | Overview of rolling TPS, MSPT, uptime, spike summary, and last scan |
-| `/loadstone` | Any | List available commands |
-| `/loadstone:top [dimension] [limit]` | GameDirectors | Rank loaded chunks by entity count with center coordinates for `/tp` |
-| `/loadstone:entities [dimension] [limit]` | GameDirectors | Rank loaded entity types globally with percentage share |
-| `/loadstone:items [dimension] [limit]` | GameDirectors | Rank dropped items by total amount and report the heaviest chunk |
-| `/loadstone:players [radius] [limit]` | GameDirectors | Rank online players by nearby entity density |
-| `/loadstone:monitor [on\|off\|set\|history\|reset] [thresholdMs]` | GameDirectors | Toggle spike alerts, view recent spikes, set threshold in ms, or clear history |
-| `/loadstone:probe [seconds]` | GameDirectors | Run an event-rate probe for 5 to 120 seconds, default 10, pass `0` to stop |
+| `/loadstone` or `/loadstone help` | Any | List available commands |
+| `/loadstone health` | Any | Overview of rolling TPS, MSPT, uptime, spike summary, and last scan |
+| `/loadstone top [dimension] [limit]` | Operator | Rank loaded chunks by entity count with center coordinates for `/tp` |
+| `/loadstone entities [dimension] [limit]` | Operator | Rank loaded entity types globally with percentage share |
+| `/loadstone items [dimension] [limit]` | Operator | Rank dropped items by total amount and report the heaviest chunk |
+| `/loadstone players [radius\|limit] [value]` | Operator | Rank online players by nearby entity density |
+| `/loadstone monitor [on\|off\|set\|history\|reset] [thresholdMs]` | Operator | Toggle spike alerts, view recent spikes, set threshold in ms, or clear history |
+| `/loadstone probe [start\|stop] [seconds]` | Operator | Run an event-rate probe for 5 to 120 seconds, default 10 |
 
 Valid `dimension` values are `all`, `overworld`, `nether`, and `the_end`.
 
