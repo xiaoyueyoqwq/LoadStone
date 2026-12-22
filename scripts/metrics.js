@@ -1,0 +1,182 @@
+// Tick-anchored TPS / MSPT rolling-window sampler and spike tracker.
+// Anchors on system.currentTick because runInterval fires on wall-clock schedule
+// while system.currentTick counts actual game ticks.
+
+import { world, system } from "@minecraft/server";
+import { MSPT_FLOOR_EPSILON } from "./format.js";
+
+const WINDOW_DEFS = [
+    ["5s", 5],
+    ["10s", 10],
+    ["1m", 60],
+    ["5m", 300],
+    ["15m", 900],
+];
+
+const MAX_HISTORY_MS = 900 * 1000;
+const MAX_SPIKES = 10;
+const SPIKE_ALERT_COOLDOWN_MS = 5000;
+
+const samples = [];
+const recentSpikes = [];
+
+let lastTick = system.currentTick;
+let lastMs = Date.now();
+let winStart = lastMs;
+let winTicks = 0;
+let winMs = 0;
+
+let lastTps = 20;
+let lastMspt = 50;
+let startedAt = lastMs;
+let intervalId = undefined;
+
+let spikeThresholdMs = 60;
+let worstSpike = null;
+let lastSpikeAlertAt = 0;
+let totalSpikeCount = 0;
+
+export function getLatestMetrics() {
+    return { tps: lastTps, mspt: lastMspt };
+}
+
+export function getUptimeMs() {
+    return Math.max(0, Date.now() - startedAt);
+}
+
+export function getSpikeThresholdMs() {
+    return spikeThresholdMs;
+}
+
+export function setSpikeThresholdMs(ms) {
+    const clamped = Math.min(1000, Math.max(51, Math.round(ms)));
+    spikeThresholdMs = clamped;
+    return clamped;
+}
+
+export function resetSpikes() {
+    worstSpike = null;
+    recentSpikes.length = 0;
+    totalSpikeCount = 0;
+}
+
+export function getSpikeSummary() {
+    return {
+        thresholdMs: spikeThresholdMs,
+        totalCount: totalSpikeCount,
+        worst: worstSpike,
+        recent: recentSpikes.slice(),
+    };
+}
+
+export function getWindowStats(windowSec, now = Date.now()) {
+    const cutoff = now - windowSec * 1000;
+    let ticks = 0;
+    let ms = 0;
+    let count = 0;
+    let minMspt = Infinity;
+    let maxMspt = 0;
+
+    for (let i = samples.length - 1; i >= 0; i--) {
+        const s = samples[i];
+        if (s.ts < cutoff) break;
+        ticks += s.ticks;
+        ms += s.ms;
+        count += 1;
+        if (s.mspt < minMspt) minMspt = s.mspt;
+        if (s.mspt > maxMspt) maxMspt = s.mspt;
+    }
+
+    if (count === 0 || ms <= 0) return null;
+    const secs = ms / 1000;
+    const tps = ticks / secs;
+    const mspt = ticks > 0 ? ms / ticks : 0;
+    return {
+        tps,
+        mspt,
+        minMspt,
+        maxMspt,
+        ticks,
+        coveredSec: secs,
+        sampleCount: count,
+        overloaded: mspt > MSPT_FLOOR_EPSILON,
+    };
+}
+
+export function getMultiWindowStats(now = Date.now()) {
+    return WINDOW_DEFS.map(([label, sec]) => ({
+        label,
+        sec,
+        stats: getWindowStats(sec, now),
+    }));
+}
+
+export function startMetricsLoop(onWindow, onSpikeAlert) {
+    if (intervalId !== undefined) return;
+    lastTick = system.currentTick;
+    lastMs = Date.now();
+    winStart = lastMs;
+    startedAt = lastMs;
+    winTicks = 0;
+    winMs = 0;
+
+    intervalId = system.runInterval(() => {
+        const now = Date.now();
+        const tick = system.currentTick;
+        const deltaTicks = tick - lastTick;
+        const deltaMs = now - lastMs;
+        lastTick = tick;
+        lastMs = now;
+
+        if (deltaMs < 0) return;
+
+        winTicks += Math.max(0, deltaTicks);
+        winMs += deltaMs;
+
+        const elapsed = now - winStart;
+        if (elapsed < 1000) return;
+
+        const secs = elapsed / 1000;
+        const tps = winTicks / secs;
+        const mspt = winTicks > 0 ? winMs / winTicks : elapsed;
+
+        lastTps = tps;
+        lastMspt = mspt;
+
+        samples.push({ ts: now, ticks: winTicks, ms: elapsed, tps, mspt });
+        const pruneCutoff = now - MAX_HISTORY_MS;
+        while (samples.length > 0 && samples[0].ts < pruneCutoff) {
+            samples.shift();
+        }
+
+        if (mspt >= spikeThresholdMs) {
+            let players = 0;
+            try {
+                players = world.getAllPlayers().length;
+            } catch {}
+            const spike = { ts: now, tick, tps, mspt, players };
+            totalSpikeCount += 1;
+            recentSpikes.unshift(spike);
+            if (recentSpikes.length > MAX_SPIKES) recentSpikes.pop();
+            if (!worstSpike || mspt > worstSpike.mspt) {
+                worstSpike = spike;
+            }
+            if (onSpikeAlert && now - lastSpikeAlertAt >= SPIKE_ALERT_COOLDOWN_MS) {
+                lastSpikeAlertAt = now;
+                try {
+                    onSpikeAlert(spike);
+                } catch {}
+            }
+        }
+
+        if (onWindow) {
+            try {
+                onWindow({ now, tick, tps, mspt });
+            } catch {}
+        }
+
+        winStart = now;
+        winTicks = 0;
+        winMs = 0;
+    }, 1);
+}
