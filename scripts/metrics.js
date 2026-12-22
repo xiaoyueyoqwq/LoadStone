@@ -16,6 +16,8 @@ const WINDOW_DEFS = [
 const MAX_HISTORY_MS = 900 * 1000;
 const MAX_SPIKES = 10;
 const SPIKE_ALERT_COOLDOWN_MS = 5000;
+const SEVERE_LOG_THRESHOLD_MS = 100;
+const SEVERE_LOG_COOLDOWN_MS = 60 * 1000;
 const WARMUP_WINDOWS = 2;
 
 const samples = [];
@@ -35,6 +37,7 @@ let intervalId = undefined;
 let spikeThresholdMs = 60;
 let worstSpike = null;
 let lastSpikeAlertAt = 0;
+let lastSevereLogAt = 0;
 let totalSpikeCount = 0;
 let warmupRemaining = WARMUP_WINDOWS;
 
@@ -162,8 +165,17 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
 
         if (mspt >= spikeThresholdMs) {
             let players = 0;
+            let playerCoords = [];
             try {
-                players = world.getAllPlayers().length;
+                const list = world.getAllPlayers();
+                players = list.length;
+                if (mspt >= SEVERE_LOG_THRESHOLD_MS && now - lastSevereLogAt >= SEVERE_LOG_COOLDOWN_MS) {
+                    playerCoords = list.slice(0, 12).map(p => {
+                        const loc = p.location;
+                        const dim = p.dimension.id.replace("minecraft:", "");
+                        return `${p.name}@${dim}(${Math.floor(loc.x)},${Math.floor(loc.z)})`;
+                    });
+                }
             } catch {}
             const spike = { ts: now, tick, tps, mspt, players };
             totalSpikeCount += 1;
@@ -171,6 +183,13 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
             if (recentSpikes.length > MAX_SPIKES) recentSpikes.pop();
             if (!worstSpike || mspt > worstSpike.mspt) {
                 worstSpike = spike;
+            }
+            if (mspt >= SEVERE_LOG_THRESHOLD_MS && now - lastSevereLogAt >= SEVERE_LOG_COOLDOWN_MS) {
+                lastSevereLogAt = now;
+                const where = playerCoords.length ? playerCoords.join(", ") : "no players";
+                console.warn(
+                    `[LoadStone] Severe spike: ${mspt.toFixed(1)}ms (${Math.min(20, tps).toFixed(1)} TPS) | ${where}`,
+                );
             }
             if (onSpikeAlert && now - lastSpikeAlertAt >= SPIKE_ALERT_COOLDOWN_MS) {
                 lastSpikeAlertAt = now;

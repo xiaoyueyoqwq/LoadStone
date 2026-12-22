@@ -73,10 +73,12 @@ export function startProbe(durationSec, onFinish) {
         durationSec: clampedSec,
         counts: {
             entitySpawn: 0,
+            entityLoad: 0,
             entityDie: 0,
             entityHurt: 0,
             explosion: 0,
             pistonActivate: 0,
+            projectileHit: 0,
         },
         spawnTypes: new Map(),
         deathTypes: new Map(),
@@ -96,6 +98,13 @@ export function startProbe(durationSec, onFinish) {
                     const id = ev?.entity?.typeId;
                     if (id) bumpBounded(state.spawnTypes, id);
                 } catch {}
+            },
+        ],
+        [
+            "entityLoad",
+            world.afterEvents?.entityLoad,
+            () => {
+                state.counts.entityLoad += 1;
             },
         ],
         [
@@ -128,6 +137,20 @@ export function startProbe(durationSec, onFinish) {
             world.afterEvents?.pistonActivate,
             () => {
                 state.counts.pistonActivate += 1;
+            },
+        ],
+        [
+            "projectileHitBlock",
+            world.afterEvents?.projectileHitBlock,
+            () => {
+                state.counts.projectileHit += 1;
+            },
+        ],
+        [
+            "projectileHitEntity",
+            world.afterEvents?.projectileHitEntity,
+            () => {
+                state.counts.projectileHit += 1;
             },
         ],
     ];

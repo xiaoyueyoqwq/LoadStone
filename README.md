@@ -17,7 +17,7 @@ LoadStone stays honest about what Bedrock's stable Script API exposes:
 | Dropped item breakdown | Supported | On-demand stack and total item counts by item ID plus top chunk |
 | Per-player entity density | Supported | Nearby entity count within a configurable radius of each player |
 | Spike alerts | Supported | Tracks worst and recent spikes above a configurable threshold |
-| Event-rate probe | Supported | Short-lived opt-in counters for spawns, deaths, hits, explosions, and pistons |
+| Event-rate probe | Supported | Short-lived opt-in counters for spawns, loads, deaths, hits, explosions, pistons, and projectiles |
 | CPU flame graphs and heap memory | Not exposed | Use BDS `/script profiler start|stop` for script-layer profiling |
 | Block entity lists | Not exposed | Hopper, chest, and piston inventories cannot be enumerated globally |
 
@@ -32,9 +32,10 @@ All commands live under the `loadstone` namespace. Bare aliases such as `/tps` a
 | `/loadstone:health` | Any | Overview of rolling TPS, MSPT, uptime, spike summary, and last scan |
 | `/loadstone` | Any | List available commands |
 | `/loadstone:top [dimension] [limit]` | GameDirectors | Rank loaded chunks by entity count with center coordinates for `/tp` |
+| `/loadstone:entities [dimension] [limit]` | GameDirectors | Rank loaded entity types globally with percentage share |
 | `/loadstone:items [dimension] [limit]` | GameDirectors | Rank dropped items by total amount and report the heaviest chunk |
 | `/loadstone:players [radius] [limit]` | GameDirectors | Rank online players by nearby entity density |
-| `/loadstone:monitor [on\|off\|set\|reset] [thresholdMs]` | GameDirectors | Toggle spike alerts, set threshold in ms, or clear spike history |
+| `/loadstone:monitor [on\|off\|set\|history\|reset] [thresholdMs]` | GameDirectors | Toggle spike alerts, view recent spikes, set threshold in ms, or clear history |
 | `/loadstone:probe [seconds]` | GameDirectors | Run an event-rate probe for 5 to 120 seconds, default 10, pass `0` to stop |
 
 Valid `dimension` values are `all`, `overworld`, `nether`, and `the_end`.

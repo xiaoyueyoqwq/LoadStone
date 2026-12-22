@@ -40,13 +40,14 @@ import {
     normalizeDimensionArg,
     getLastSnapshot,
     startChunkHotspotScan,
+    startEntityTypesScan,
     startDroppedItemScan,
     startPlayerDensityScan,
 } from "./scanner.js";
 import { startProbe, stopProbe, isProbeActive } from "./probe.js";
 
-const TAG_TPS = "tps_";
-const TAG_MSPT = "mspt_";
+const TAG_TPS = "loadstone_tps";
+const TAG_MSPT = "loadstone_mspt";
 const TAG_MONITOR = "loadstone_monitor";
 const TAG_MUTE = "loadstone_mute";
 const SCOREBOARD_OBJ = "tps";
@@ -296,6 +297,59 @@ function handleTop(origin, dimension, limit) {
     return { status: CustomCommandStatus.Success };
 }
 
+function handleEntities(origin, dimension, limit) {
+    const dimArg = normalizeDimensionArg(dimension);
+    if (!dimArg) {
+        return {
+            status: CustomCommandStatus.Failure,
+            message: "§cDimension must be: all | overworld | nether | the_end",
+        };
+    }
+    const count = limit === undefined || limit === null ? 10 : Math.min(25, Math.max(1, limit));
+
+    system.run(() => {
+        const res = startEntityTypesScan({
+            dimArg,
+            limit: count,
+            onDone: report => {
+                const dims = Object.entries(report.dimTotals)
+                    .map(([d, c]) => `${formatDimensionName(d)}:${c}`)
+                    .join(" §8| §r");
+                const lines = [
+                    `§e§l[LoadStone] Entity Types§r §7(${report.totalEntities} total, ${report.uniqueTypes} types, ${report.durationMs}ms)`,
+                    `  §7Dims:§r ${dims}`,
+                ];
+                if (report.skipped > 0) {
+                    lines.push(`  §8Skipped ${report.skipped} entities invalidated mid-scan.`);
+                }
+                if (!report.topTypes.length) {
+                    lines.push("  §7No loaded entities found.");
+                } else {
+                    report.topTypes.forEach(([typeId, num], idx) => {
+                        const pct = report.totalEntities > 0
+                            ? ((num / report.totalEntities) * 100).toFixed(1)
+                            : "0.0";
+                        lines.push(
+                            `  §6#${idx + 1}§r ${stripNamespace(typeId)} §e${num}§r §7(${pct}%)`,
+                        );
+                    });
+                }
+                reply(origin, lines.join("\n"));
+            },
+            onError: err => {
+                reply(origin, `§c[LoadStone] Entity scan failed: ${err}`);
+            },
+        });
+
+        if (!res.ok) {
+            reply(origin, `§c[LoadStone] ${res.reason}`);
+        } else {
+            reply(origin, `§7[LoadStone] Scanning entity types (${dimArg})...`);
+        }
+    });
+    return { status: CustomCommandStatus.Success };
+}
+
 function handleItems(origin, dimension, limit) {
     const dimArg = normalizeDimensionArg(dimension);
     if (!dimArg) {
@@ -396,6 +450,33 @@ function handleMonitor(origin, mode, thresholdMs) {
             reply(origin, "§e[LoadStone] Spike history cleared.");
             return;
         }
+        if (arg === "history") {
+            const now = Date.now();
+            const spikes = getSpikeSummary();
+            const lines = [
+                `§e§l[LoadStone] Spike History§r §7(threshold ≥${spikes.thresholdMs}ms, ${spikes.totalCount} total)`,
+            ];
+            if (spikes.worst) {
+                lines.push(
+                    `  §7Worst:§r ${formatMsptValue(spikes.worst.mspt, 1)} §8| ` +
+                    `${formatTpsValue(spikes.worst.tps, 1)} TPS §8| ` +
+                    `§7players=${spikes.worst.players}, ${formatDurationAgo(now - spikes.worst.ts)}`,
+                );
+            }
+            if (!spikes.recent.length) {
+                lines.push("  §7No spikes recorded.");
+            } else {
+                spikes.recent.forEach((s, idx) => {
+                    lines.push(
+                        `  §6#${idx + 1}§r ${formatMsptValue(s.mspt, 1)} §8| ` +
+                        `${formatTpsValue(s.tps, 1)} TPS §8| ` +
+                        `§7p=${s.players}, ${formatDurationAgo(now - s.ts)}`,
+                    );
+                });
+            }
+            reply(origin, lines.join("\n"));
+            return;
+        }
         if (arg === "set") {
             if (thresholdMs === undefined || thresholdMs === null) {
                 reply(origin, "§cUsage: /loadstone:monitor set <thresholdMs>");
@@ -406,7 +487,7 @@ function handleMonitor(origin, mode, thresholdMs) {
             return;
         }
         if (arg !== "" && arg !== "on" && arg !== "off") {
-            reply(origin, "§cUsage: /loadstone:monitor [on|off|set|reset] [thresholdMs]");
+            reply(origin, "§cUsage: /loadstone:monitor [on|off|set|history|reset] [thresholdMs]");
             return;
         }
         if (thresholdMs !== undefined && thresholdMs !== null) {
@@ -432,10 +513,12 @@ function formatProbeReport(report) {
     const lines = [
         `§e§l[LoadStone] Event Probe (${report.reason}, ${sec.toFixed(1)}s)§r`,
         `  §7entitySpawn:§r ${report.counts.entitySpawn} §7(${rate(report.counts.entitySpawn)})`,
+        `  §7entityLoad:§r ${report.counts.entityLoad} §7(${rate(report.counts.entityLoad)})`,
         `  §7entityDie:§r ${report.counts.entityDie} §7(${rate(report.counts.entityDie)})`,
         `  §7entityHurt:§r ${report.counts.entityHurt} §7(${rate(report.counts.entityHurt)})`,
         `  §7explosion:§r ${report.counts.explosion} §7(${rate(report.counts.explosion)})`,
         `  §7pistonActivate:§r ${report.counts.pistonActivate} §7(${rate(report.counts.pistonActivate)})`,
+        `  §7projectileHit:§r ${report.counts.projectileHit} §7(${rate(report.counts.projectileHit)})`,
     ];
     if (report.topSpawns.length) {
         lines.push(`  §7Top spawns:§r ${formatTopCounts(report.topSpawns, 3)}`);
@@ -494,9 +577,10 @@ function handleHelp(origin) {
                 "  §f/mspt [on|off|once]§7 - Toggle MSPT HUD or print rolling windows",
                 "  §f/loadstone:health§7 - TPS/MSPT overview, uptime, spike summary",
                 "  §f/loadstone:top [dim] [limit]§7 - Loaded chunk entity hotspots (OP)",
+                "  §f/loadstone:entities [dim] [limit]§7 - Global entity type ranking (OP)",
                 "  §f/loadstone:items [dim] [limit]§7 - Dropped item breakdown (OP)",
                 "  §f/loadstone:players [radius] [limit]§7 - Nearby entity density per player (OP)",
-                "  §f/loadstone:monitor [on|off|set|reset] [ms]§7 - Spike alert control (OP)",
+                "  §f/loadstone:monitor [on|off|set|history|reset] [ms]§7 - Spike alert control (OP)",
                 "  §f/loadstone:probe [seconds]§7 - Event-rate probe, 0 stops (OP)",
             ].join("\n"),
         );
@@ -563,6 +647,20 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
 
     customCommandRegistry.registerCommand(
         {
+            name: "loadstone:entities",
+            description: "Rank loaded entity types globally across dimensions.",
+            permissionLevel: CommandPermissionLevel.GameDirectors,
+            optionalParameters: [
+                { type: CustomCommandParamType.String, name: "dimension" },
+                { type: CustomCommandParamType.Integer, name: "limit" },
+            ],
+            cheatsRequired: false,
+        },
+        (origin, dimension, limit) => handleEntities(origin, dimension, limit),
+    );
+
+    customCommandRegistry.registerCommand(
+        {
             name: "loadstone:items",
             description: "Break down dropped items by item ID and top chunk.",
             permissionLevel: CommandPermissionLevel.GameDirectors,
@@ -592,7 +690,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerCommand(
         {
             name: "loadstone:monitor",
-            description: "Toggle spike alerts or set threshold ms (on|off|set|reset).",
+            description: "Toggle spike alerts, inspect history, or set threshold ms.",
             permissionLevel: CommandPermissionLevel.GameDirectors,
             optionalParameters: [
                 { type: CustomCommandParamType.String, name: "mode" },

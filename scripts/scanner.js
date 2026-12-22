@@ -310,11 +310,99 @@ function* playerDensityJob(radius, limit, onDone, onError) {
     }
 }
 
+function* entityTypesJob(dimArg, limit, onDone, onError) {
+    const startMs = Date.now();
+    const dimIds = resolveDimensionIds(dimArg);
+    const dimTotals = {};
+    const typeMap = new Map();
+    let totalEntities = 0;
+    let skipped = 0;
+
+    try {
+        for (const dimId of dimIds) {
+            let dim;
+            try {
+                dim = world.getDimension(dimId);
+            } catch {
+                dimTotals[dimId] = 0;
+                continue;
+            }
+
+            let entities;
+            try {
+                entities = dim.getEntities();
+            } catch {
+                dimTotals[dimId] = 0;
+                continue;
+            }
+
+            let dimCount = 0;
+            let processed = 0;
+            for (const entity of entities) {
+                try {
+                    if (!entity.isValid) {
+                        skipped += 1;
+                    } else {
+                        const typeId = entity.typeId;
+                        typeMap.set(typeId, (typeMap.get(typeId) ?? 0) + 1);
+                        dimCount += 1;
+                        totalEntities += 1;
+                    }
+                } catch {
+                    skipped += 1;
+                }
+
+                processed += 1;
+                if (processed >= BATCH_SIZE) {
+                    processed = 0;
+                    yield;
+                }
+            }
+
+            dimTotals[dimId] = dimCount;
+            yield;
+        }
+
+        const topTypes = sortedEntriesDesc(typeMap).slice(0, limit);
+        const durationMs = Date.now() - startMs;
+        lastSnapshot = {
+            ts: Date.now(),
+            dimArg,
+            dimTotals,
+            totalEntities,
+            skipped,
+            durationMs,
+        };
+
+        endScan();
+        onDone({
+            dimArg,
+            dimTotals,
+            totalEntities,
+            uniqueTypes: typeMap.size,
+            skipped,
+            durationMs,
+            topTypes,
+        });
+    } catch (err) {
+        endScan();
+        onError(err);
+    }
+}
+
 export function startChunkHotspotScan(opts) {
     const gate = checkCanStart();
     if (!gate.ok) return gate;
     beginScan();
     system.runJob(chunkHotspotJob(opts.dimArg, opts.limit, opts.onDone, opts.onError));
+    return { ok: true };
+}
+
+export function startEntityTypesScan(opts) {
+    const gate = checkCanStart();
+    if (!gate.ok) return gate;
+    beginScan();
+    system.runJob(entityTypesJob(opts.dimArg, opts.limit, opts.onDone, opts.onError));
     return { ok: true };
 }
 
