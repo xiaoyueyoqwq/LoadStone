@@ -193,9 +193,9 @@ function formatOverrunMs(mspt) {
 }
 
 function broadcastSpikeAlert(spike) {
-    const msg = prefixed("§c§l", "ls.spike.alert", [
-        `§r${formatMsptValue(spike.mspt, 1)}`,
-        formatOverrunMs(spike.mspt),
+    const msg = prefixed("§7", "ls.spike.alert", [
+        `§6${spike.mspt.toFixed(1)}ms`,
+        `§6${formatOverrunMs(spike.mspt)}`,
         formatTpsValue(spike.tps, 1),
     ]);
     try {
@@ -293,8 +293,8 @@ function handleHealth(origin) {
 
         const parts = [
             tr("ls.health.title"),
-            formatMultiWindowTps(windows).replace("§e§l[LoadStone]§r ", "  "),
-            formatMultiWindowMspt(windows).replace("§e§l[LoadStone]§r ", "  "),
+            formatMultiWindowTps(windows).replace("§8[§e§lLoadStone§8] ", "  "),
+            formatMultiWindowMspt(windows).replace("§8[§e§lLoadStone§8] ", "  "),
         ];
 
         if (snap) {
@@ -596,8 +596,8 @@ function handleMonitor(origin, mode, thresholdMs) {
         if (spikes.worst) {
             parts.push(
                 tr("ls.monitor.history_worst", [
-                    formatMsptValue(spikes.worst.mspt, 1),
-                    formatOverrunMs(spikes.worst.mspt),
+                    `§6${spikes.worst.mspt.toFixed(1)}ms`,
+                    `§6${formatOverrunMs(spikes.worst.mspt)}`,
                     formatTpsValue(spikes.worst.tps, 1),
                     formatDurationAgo(now - spikes.worst.ts),
                 ]),
@@ -608,8 +608,8 @@ function handleMonitor(origin, mode, thresholdMs) {
         } else {
             spikes.recent.forEach((s, idx) => {
                 parts.push(
-                    `  §6#${idx + 1}§r §fMSPT ${formatMsptValue(s.mspt, 1)} §7(${formatOverrunMs(s.mspt)})` +
-                    ` §8| §fTPS ${formatTpsValue(s.tps, 1)}§7, ${formatDurationAgo(now - s.ts)}`,
+                    `  §8#${idx + 1} §7MSPT §6${s.mspt.toFixed(1)}ms §7(§6${formatOverrunMs(s.mspt)}§7)` +
+                    ` §8| §7TPS ${formatTpsValue(s.tps, 1)}§8, §7${formatDurationAgo(now - s.ts)}`,
                 );
             });
         }

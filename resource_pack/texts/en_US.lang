@@ -30,11 +30,11 @@ ls.err.scan_cooldown=Scanner cooling down (%1s left).
 ls.err.scan_failed=Scan failed: %1
 ls.err.probe_busy=A probe is already running (%1s left).
 
-ls.health.title=§e§l[LoadStone] Health Overview§r
-ls.health.entities=  §fEntities:§r %1 §8| §r%2
-ls.health.entities_none=  §fEntities:§r §8-- §8| §r%1
-ls.health.spikes_none=  §fSpikes (≥%1ms):§r §7none recorded
-ls.health.spikes_summary=  §fSpikes (≥%1ms):§r %2 total, worst %3 §7(%4 TPS, %5)
+ls.health.title=§8§l> §6LoadStone Health Overview§r
+ls.health.entities=  §7Entities:§r %1 §8| §7%2
+ls.health.entities_none=  §7Entities:§r §8-- §8| §7%1
+ls.health.spikes_none=  §7Spikes (≥%1ms):§r §8none recorded
+ls.health.spikes_summary=  §7Spikes (≥%1ms):§r %2 total, worst %3 §7(%4 TPS, %5)
 
 ls.scan.chunks_start=Scanning loaded chunks (%1)...
 ls.scan.entities_start=Scanning entity types (%1)...
@@ -51,13 +51,13 @@ ls.items.title=§e§l[LoadStone] Dropped Items§r §7(%1 stacks, %2 items, %3ms)
 ls.items.top_chunk=  §7Top chunk:§r %1 §f(%2, %3)§r §7tp (%4, ~, %5)§r §e%6 stacks§r (%7 items)
 ls.players.title=§e§l[LoadStone] Player Density§r §7(r=%1, %2 players, %3ms)
 
-ls.spike.alert=Spike: §fMSPT %1 §7(%2) §8| §fTPS %3
+ls.spike.alert=§7Spike: MSPT %1 §7(%2§7) §8| §7TPS %3
 ls.monitor.cleared=Spike history cleared.
 ls.monitor.threshold_set=Spike alert threshold set to §f%1ms§e.
 ls.monitor.console_info=Threshold is currently %1ms. Pass 'set <ms>' or 'reset'.
 ls.monitor.toggled=Spike monitor %1 §7(threshold: %2ms)
-ls.monitor.history_title=§e§l[LoadStone] Spike History§r §7(threshold ≥%1ms, %2 total)
-ls.monitor.history_worst=  §fWorst:§r MSPT %1 §7(%2) §8| §fTPS %3§7, %4
+ls.monitor.history_title=§8§l> §6Spike History §7(≥%1ms, %2 total)
+ls.monitor.history_worst=  §7Worst: MSPT %1 §7(%2§7) §8| §7TPS %3§8, §7%4
 ls.monitor.history_none=  §7No spikes recorded.
 
 ls.probe.none=No active probe.

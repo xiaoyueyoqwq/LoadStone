@@ -20,16 +20,18 @@ export function msptColor(mspt) {
     return "§c";
 }
 
-// Formal chat report palette: white/gray labels with standard green/yellow/red status values.
+// Formal chat report palette matching lucko/spark StatisticFormatter:
+// TPS: >18 green, >16 yellow, <=16 red.
+// MSPT: aligned with the 50ms Bedrock sleep floor (<=55 green, <=62.5 yellow, >62.5 red).
 export function reportTpsColor(tps) {
-    if (tps >= 18.0) return "§a";
-    if (tps >= 14.0) return "§e";
+    if (tps > 18.0) return "§a";
+    if (tps > 16.0) return "§e";
     return "§c";
 }
 
 export function reportMsptColor(mspt) {
     if (mspt <= 55.0) return "§a";
-    if (mspt <= 75.0) return "§e";
+    if (mspt <= 62.5) return "§e";
     return "§c";
 }
 
@@ -102,7 +104,7 @@ export function formatMultiWindowTps(windows) {
         if (!stats) return `§7${label}:§8--`;
         return `§7${label}:§r${formatTpsValue(stats.tps, 1)}`;
     });
-    return `§e§l[LoadStone]§r §fTPS: ${parts.join(" §8| ")}`;
+    return `§8[§e§lLoadStone§8] §7TPS: ${parts.join("§7, ")}`;
 }
 
 export function formatMultiWindowMspt(windows) {
@@ -110,5 +112,5 @@ export function formatMultiWindowMspt(windows) {
         if (!stats) return `§7${label}:§8--`;
         return `§7${label}:§r${formatMsptValue(stats.mspt, 1)}`;
     });
-    return `§e§l[LoadStone]§r §fMSPT: ${parts.join(" §8| ")}`;
+    return `§8[§e§lLoadStone§8] §7MSPT: ${parts.join("§7, ")}`;
 }

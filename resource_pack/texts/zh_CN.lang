@@ -30,11 +30,11 @@ ls.err.scan_cooldown=扫描器冷却中（剩余 %1 秒）。
 ls.err.scan_failed=扫描失败: %1
 ls.err.probe_busy=当前已有探针在运行（剩余 %1 秒）。
 
-ls.health.title=§e§l[LoadStone] 健康概览§r
-ls.health.entities=  §f实体:§r %1 §8| §r%2
-ls.health.entities_none=  §f实体:§r §8-- §8| §r%1
-ls.health.spikes_none=  §f尖峰 (≥%1ms):§r §7暂无记录
-ls.health.spikes_summary=  §f尖峰 (≥%1ms):§r 共 %2 次，最高 %3 §7(%4 TPS, %5)
+ls.health.title=§8§l> §6LoadStone 健康概览§r
+ls.health.entities=  §7实体:§r %1 §8| §7%2
+ls.health.entities_none=  §7实体:§r §8-- §8| §7%1
+ls.health.spikes_none=  §7尖峰 (≥%1ms):§r §8暂无记录
+ls.health.spikes_summary=  §7尖峰 (≥%1ms):§r 共 %2 次，最高 %3 §7(%4 TPS, %5)
 
 ls.scan.chunks_start=正在扫描已加载区块 (%1)...
 ls.scan.entities_start=正在统计实体类型 (%1)...
@@ -51,13 +51,13 @@ ls.items.title=§e§l[LoadStone] 掉落物明细§r §7(%1 组, %2 个, %3ms)
 ls.items.top_chunk=  §7最密集区块:§r %1 §f(%2, %3)§r §7tp (%4, ~, %5)§r §e%6 组§r (%7 个)
 ls.players.title=§e§l[LoadStone] 玩家周边密度§r §7(r=%1, %2 名玩家, %3ms)
 
-ls.spike.alert=尖峰告警: §fMSPT %1 §7(%2) §8| §fTPS %3
+ls.spike.alert=§7尖峰告警: MSPT %1 §7(%2§7) §8| §7TPS %3
 ls.monitor.cleared=已清空尖峰历史记录。
 ls.monitor.threshold_set=尖峰告警阈值已设为 §f%1ms§e。
 ls.monitor.console_info=当前阈值为 %1ms，请使用 'set <ms>' 或 'reset'。
 ls.monitor.toggled=尖峰告警 %1 §7(阈值: %2ms)
-ls.monitor.history_title=§e§l[LoadStone] 尖峰历史§r §7(阈值 ≥%1ms, 共 %2 次)
-ls.monitor.history_worst=  §f最高:§r MSPT %1 §7(%2) §8| §fTPS %3§7, %4
+ls.monitor.history_title=§8§l> §6尖峰历史 §7(≥%1ms, 共 %2 次)
+ls.monitor.history_worst=  §7最高: MSPT %1 §7(%2§7) §8| §7TPS %3§8, §7%4
 ls.monitor.history_none=  §7暂无尖峰记录。
 
 ls.probe.none=当前没有运行中的探针。
