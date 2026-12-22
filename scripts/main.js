@@ -67,6 +67,9 @@ const HEALTHY_TPS_MIN = 18.0;
 const HEALTHY_MSPT_MAX = 55.0;
 
 let lastAutoCountAt = 0;
+let scoreboardObj = null;
+let lastSbTps = undefined;
+let lastSbMspt = undefined;
 
 const OP_COMMAND_LEVELS = new Set([
     CommandPermissionLevel.GameDirectors,
@@ -173,18 +176,31 @@ world.afterEvents.playerLeave.subscribe(({ playerId }) => {
 });
 
 function updateScoreboard(tps, mspt) {
+    const t = Math.min(20, Math.round(tps));
+    const m = Math.round(mspt);
+    if (scoreboardObj && t === lastSbTps && m === lastSbMspt) return;
     try {
-        let obj = world.scoreboard.getObjective(SCOREBOARD_OBJ);
-        if (!obj) {
-            try {
-                obj = world.scoreboard.addObjective(SCOREBOARD_OBJ);
-            } catch {}
+        if (!scoreboardObj || scoreboardObj.isValid === false) {
+            scoreboardObj = world.scoreboard.getObjective(SCOREBOARD_OBJ) ?? null;
+            if (!scoreboardObj) {
+                try {
+                    scoreboardObj = world.scoreboard.addObjective(SCOREBOARD_OBJ);
+                } catch {}
+            }
         }
-        if (obj) {
-            obj.setScore("tps", Math.min(20, Math.round(tps)));
-            obj.setScore("mspt", Math.round(mspt));
+        if (scoreboardObj) {
+            if (t !== lastSbTps) {
+                scoreboardObj.setScore("tps", t);
+                lastSbTps = t;
+            }
+            if (m !== lastSbMspt) {
+                scoreboardObj.setScore("mspt", m);
+                lastSbMspt = m;
+            }
         }
-    } catch {}
+    } catch {
+        scoreboardObj = null;
+    }
 }
 
 function formatOverrunMs(mspt) {
@@ -192,14 +208,14 @@ function formatOverrunMs(mspt) {
     return `+${over.toFixed(1)}ms`;
 }
 
-function broadcastSpikeAlert(spike) {
+function broadcastSpikeAlert(spike, players) {
     const msg = prefixed("§7", "ls.spike.alert", [
         `§6${spike.mspt.toFixed(1)}ms`,
         `§6${formatOverrunMs(spike.mspt)}`,
         formatTpsValue(spike.tps, 1),
     ]);
     try {
-        for (const p of world.getAllPlayers()) {
+        for (const p of players) {
             if (p.hasTag(TAG_MONITOR)) {
                 p.sendMessage(msg);
             }
@@ -207,12 +223,8 @@ function broadcastSpikeAlert(spike) {
     } catch {}
 }
 
-startMetricsLoop(({ now, tick, tps, mspt }) => {
+startMetricsLoop(({ now, tick, tps, mspt, players }) => {
     updateScoreboard(tps, mspt);
-    let players = [];
-    try {
-        players = world.getAllPlayers();
-    } catch {}
     if (
         players.length > 0 &&
         tps >= HEALTHY_TPS_MIN &&
@@ -225,10 +237,28 @@ startMetricsLoop(({ now, tick, tps, mspt }) => {
             refreshEntityCountsFast();
         } catch {}
     }
+    if (players.length === 0) return;
+
+    let cachedTps = undefined;
+    let cachedMspt = undefined;
+    let cachedBoth = undefined;
     try {
         for (const p of players) {
             if (isActionBarMuted(p, tick)) continue;
-            const text = formatPerfActionBar(p.hasTag(TAG_TPS), p.hasTag(TAG_MSPT), tps, mspt);
+            const showTps = p.hasTag(TAG_TPS);
+            const showMspt = p.hasTag(TAG_MSPT);
+            if (!showTps && !showMspt) continue;
+            let text;
+            if (showTps && showMspt) {
+                if (cachedBoth === undefined) cachedBoth = formatPerfActionBar(true, true, tps, mspt);
+                text = cachedBoth;
+            } else if (showTps) {
+                if (cachedTps === undefined) cachedTps = formatPerfActionBar(true, false, tps, mspt);
+                text = cachedTps;
+            } else {
+                if (cachedMspt === undefined) cachedMspt = formatPerfActionBar(false, true, tps, mspt);
+                text = cachedMspt;
+            }
             if (text !== null) {
                 p.onScreenDisplay.setActionBar(text);
             }
@@ -945,4 +975,4 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     );
 });
 
-console.log("[LoadStone] v1.0.0 ready.");
+console.log("[LoadStone] v1.0.1 ready.");

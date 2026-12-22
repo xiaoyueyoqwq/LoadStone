@@ -1,7 +1,5 @@
 // Formatting helpers for pure-chat reports and ActionBar HUD.
 
-export const MSPT_FLOOR_EPSILON = 50.5;
-
 export function stripNamespace(id) {
     if (!id) return "unknown";
     return id.startsWith("minecraft:") ? id.slice(10) : id;
@@ -42,10 +40,6 @@ export function formatTpsValue(tps, digits = 1) {
 
 export function formatMsptValue(mspt, digits = 1) {
     return `${reportMsptColor(mspt)}${mspt.toFixed(digits)}ms`;
-}
-
-export function formatMsptShort(mspt) {
-    return `${msptColor(mspt)}${Math.round(mspt)}`;
 }
 
 export function formatDurationAgo(ms) {

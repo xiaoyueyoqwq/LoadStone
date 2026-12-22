@@ -3,7 +3,6 @@
 // while system.currentTick counts actual game ticks.
 
 import { world, system } from "@minecraft/server";
-import { MSPT_FLOOR_EPSILON } from "./format.js";
 import { getLastSnapshot } from "./scanner.js";
 
 const WINDOW_DEFS = [
@@ -15,13 +14,20 @@ const WINDOW_DEFS = [
 ];
 
 const MAX_HISTORY_MS = 900 * 1000;
+const MAX_SAMPLES = 900;
 const MAX_SPIKES = 10;
 const SPIKE_ALERT_COOLDOWN_MS = 5000;
 const SEVERE_LOG_THRESHOLD_MS = 100;
 const SEVERE_LOG_COOLDOWN_MS = 60 * 1000;
 const WARMUP_WINDOWS = 2;
 
-const samples = [];
+// Fixed-size O(1) ring buffer to avoid Array.shift() and per-second allocations.
+const samples = new Array(MAX_SAMPLES);
+for (let i = 0; i < MAX_SAMPLES; i++) {
+    samples[i] = { ts: 0, ticks: 0, ms: 0, mspt: 0 };
+}
+let sampleHead = 0;
+let sampleCount = 0;
 const recentSpikes = [];
 
 let lastTick = system.currentTick;
@@ -30,8 +36,6 @@ let winStart = lastMs;
 let winTicks = 0;
 let winMs = 0;
 
-let lastTps = 20;
-let lastMspt = 50;
 let intervalId = undefined;
 
 let spikeThresholdMs = 60;
@@ -40,10 +44,6 @@ let lastSpikeAlertAt = 0;
 let lastSevereLogAt = 0;
 let totalSpikeCount = 0;
 let warmupRemaining = WARMUP_WINDOWS;
-
-export function getLatestMetrics() {
-    return { tps: lastTps, mspt: lastMspt };
-}
 
 export function getSpikeThresholdMs() {
     return spikeThresholdMs;
@@ -78,8 +78,9 @@ export function getWindowStats(windowSec, now = Date.now()) {
     let minMspt = Infinity;
     let maxMspt = 0;
 
-    for (let i = samples.length - 1; i >= 0; i--) {
-        const s = samples[i];
+    for (let i = 0; i < sampleCount; i++) {
+        const idx = (sampleHead - 1 - i + MAX_SAMPLES) % MAX_SAMPLES;
+        const s = samples[idx];
         if (s.ts < cutoff) break;
         ticks += s.ticks;
         ms += s.ms;
@@ -100,7 +101,6 @@ export function getWindowStats(windowSec, now = Date.now()) {
         ticks,
         coveredSec: secs,
         sampleCount: count,
-        overloaded: mspt > MSPT_FLOOR_EPSILON,
     };
 }
 
@@ -149,14 +149,18 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
             return;
         }
 
-        lastTps = tps;
-        lastMspt = mspt;
+        const slot = samples[sampleHead];
+        slot.ts = now;
+        slot.ticks = winTicks;
+        slot.ms = elapsed;
+        slot.mspt = mspt;
+        sampleHead = (sampleHead + 1) % MAX_SAMPLES;
+        if (sampleCount < MAX_SAMPLES) sampleCount += 1;
 
-        samples.push({ ts: now, ticks: winTicks, ms: elapsed, tps, mspt });
-        const pruneCutoff = now - MAX_HISTORY_MS;
-        while (samples.length > 0 && samples[0].ts < pruneCutoff) {
-            samples.shift();
-        }
+        let players = [];
+        try {
+            players = world.getAllPlayers();
+        } catch {}
 
         if (mspt >= spikeThresholdMs) {
             const snap = getLastSnapshot();
@@ -187,14 +191,16 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
             }
             if (mspt >= SEVERE_LOG_THRESHOLD_MS && now - lastSevereLogAt >= SEVERE_LOG_COOLDOWN_MS) {
                 lastSevereLogAt = now;
-                let playerCoords = [];
-                try {
-                    playerCoords = world.getAllPlayers().slice(0, 12).map(p => {
+                const playerCoords = [];
+                const maxLogPlayers = Math.min(players.length, 12);
+                for (let i = 0; i < maxLogPlayers; i++) {
+                    try {
+                        const p = players[i];
                         const loc = p.location;
                         const dim = p.dimension.id.replace("minecraft:", "");
-                        return `${p.name}@${dim}(${Math.floor(loc.x)},${Math.floor(loc.z)})`;
-                    });
-                } catch {}
+                        playerCoords.push(`${p.name}@${dim}(${Math.floor(loc.x)},${Math.floor(loc.z)})`);
+                    } catch {}
+                }
                 const entInfo = spike.entities !== null
                     ? ` | entities=${spike.entities}${spike.topDim ? `(${spike.topDim}:${spike.topDimCount})` : ""}`
                     : "";
@@ -206,14 +212,14 @@ export function startMetricsLoop(onWindow, onSpikeAlert) {
             if (onSpikeAlert && now - lastSpikeAlertAt >= SPIKE_ALERT_COOLDOWN_MS) {
                 lastSpikeAlertAt = now;
                 try {
-                    onSpikeAlert(spike);
+                    onSpikeAlert(spike, players);
                 } catch {}
             }
         }
 
         if (onWindow) {
             try {
-                onWindow({ now, tick, tps, mspt });
+                onWindow({ now, tick, tps, mspt, players });
             } catch {}
         }
 

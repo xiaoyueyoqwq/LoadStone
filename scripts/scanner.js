@@ -6,10 +6,38 @@ import { world, system } from "@minecraft/server";
 const ALL_DIMENSIONS = ["overworld", "nether", "the_end"];
 const BATCH_SIZE = 150;
 const SCAN_COOLDOWN_MS = 3000;
+const CHUNK_OFFSET = 0x200000;
+const CHUNK_STRIDE = 0x400000;
 
+const dimCache = new Map();
 let activeScan = false;
 let lastScanEndedAt = 0;
 let lastSnapshot = null;
+
+function getCachedDimension(dimId) {
+    let dim = dimCache.get(dimId);
+    if (dim) return dim;
+    dim = world.getDimension(dimId);
+    dimCache.set(dimId, dim);
+    return dim;
+}
+
+function getEntitiesSafe(dimId, options) {
+    try {
+        const dim = getCachedDimension(dimId);
+        return options ? dim.getEntities(options) : dim.getEntities();
+    } catch {
+        // Retry once with a fresh Dimension reference if the cached one went stale.
+        dimCache.delete(dimId);
+        const dim = getCachedDimension(dimId);
+        return options ? dim.getEntities(options) : dim.getEntities();
+    }
+}
+
+function chunkKey(cx, cz) {
+    // Safe integer key covering +/-2,097,151 chunks (+/-33.5M blocks).
+    return (cx + CHUNK_OFFSET) * CHUNK_STRIDE + (cz + CHUNK_OFFSET);
+}
 
 export function getLastSnapshot() {
     return lastSnapshot;
@@ -27,7 +55,7 @@ export function refreshEntityCountsFast() {
 
     for (const dimId of ALL_DIMENSIONS) {
         try {
-            const count = world.getDimension(dimId).getEntities().length;
+            const count = getEntitiesSafe(dimId).length;
             dimTotals[dimId] = count;
             totalEntities += count;
         } catch {
@@ -94,17 +122,9 @@ function* chunkHotspotJob(dimArg, limit, onDone, onError) {
 
     try {
         for (const dimId of dimIds) {
-            let dim;
-            try {
-                dim = world.getDimension(dimId);
-            } catch {
-                dimTotals[dimId] = 0;
-                continue;
-            }
-
             let entities;
             try {
-                entities = dim.getEntities();
+                entities = getEntitiesSafe(dimId);
             } catch {
                 dimTotals[dimId] = 0;
                 continue;
@@ -122,7 +142,7 @@ function* chunkHotspotJob(dimArg, limit, onDone, onError) {
                         const loc = entity.location;
                         const cx = Math.floor(loc.x / 16);
                         const cz = Math.floor(loc.z / 16);
-                        const key = `${cx},${cz}`;
+                        const key = chunkKey(cx, cz);
                         let bucket = chunkMap.get(key);
                         if (!bucket) {
                             bucket = { dimId, cx, cz, total: 0, types: new Map() };
@@ -192,20 +212,14 @@ function* droppedItemsJob(dimArg, limit, onDone, onError) {
 
     try {
         for (const dimId of dimIds) {
-            let dim;
-            try {
-                dim = world.getDimension(dimId);
-            } catch {
-                continue;
-            }
-
             let items;
             try {
-                items = dim.getEntities({ type: "minecraft:item" });
+                items = getEntitiesSafe(dimId, { type: "minecraft:item" });
             } catch {
                 continue;
             }
 
+            const dimChunks = new Map();
             let processed = 0;
             for (const entity of items) {
                 try {
@@ -230,11 +244,11 @@ function* droppedItemsJob(dimArg, limit, onDone, onError) {
                         const loc = entity.location;
                         const cx = Math.floor(loc.x / 16);
                         const cz = Math.floor(loc.z / 16);
-                        const cKey = `${dimId}|${cx},${cz}`;
-                        let cb = chunkTotals.get(cKey);
+                        const cKey = chunkKey(cx, cz);
+                        let cb = dimChunks.get(cKey);
                         if (!cb) {
                             cb = { dimId, cx, cz, stacks: 0, amount: 0 };
-                            chunkTotals.set(cKey, cb);
+                            dimChunks.set(cKey, cb);
                         }
                         cb.stacks += 1;
                         cb.amount += amount;
@@ -248,6 +262,9 @@ function* droppedItemsJob(dimArg, limit, onDone, onError) {
                     processed = 0;
                     yield;
                 }
+            }
+            for (const cb of dimChunks.values()) {
+                chunkTotals.set(chunkTotals.size, cb);
             }
             yield;
         }
@@ -352,17 +369,9 @@ function* entityTypesJob(dimArg, limit, onDone, onError) {
 
     try {
         for (const dimId of dimIds) {
-            let dim;
-            try {
-                dim = world.getDimension(dimId);
-            } catch {
-                dimTotals[dimId] = 0;
-                continue;
-            }
-
             let entities;
             try {
-                entities = dim.getEntities();
+                entities = getEntitiesSafe(dimId);
             } catch {
                 dimTotals[dimId] = 0;
                 continue;

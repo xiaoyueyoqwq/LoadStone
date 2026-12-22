@@ -2,9 +2,9 @@
   "format_version": 2,
   "header": {
     "name": "LoadStone",
-    "description": "Lightweight server performance inspector for Minecraft Bedrock §7v1.0.0",
+    "description": "Lightweight server performance inspector for Minecraft Bedrock §7v1.0.1",
     "uuid": "3cce2115-575b-4507-86c9-7f567ea6fe7e",
-    "version": [1, 0, 0],
+    "version": [1, 0, 1],
     "min_engine_version": [1, 26, 0]
   },
   "modules": [
@@ -12,7 +12,7 @@
       "type": "script",
       "language": "javascript",
       "uuid": "8af8312b-0882-4c56-b2ef-8699db757a44",
-      "version": [1, 0, 0],
+      "version": [1, 0, 1],
       "entry": "scripts/main.js"
     }
   ],
