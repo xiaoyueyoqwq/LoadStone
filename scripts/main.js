@@ -187,25 +187,16 @@ function updateScoreboard(tps, mspt) {
     } catch {}
 }
 
-function formatSpikeEntityRaw(spike) {
-    if (spike.entities === null || spike.entities === undefined) return { text: "--" };
-    if (spike.topDim) {
-        return {
-            rawtext: [
-                { text: `${spike.entities} (` },
-                dimRaw(spike.topDim),
-                { text: `:${spike.topDimCount})` },
-            ],
-        };
-    }
-    return { text: String(spike.entities) };
+function formatOverrunMs(mspt) {
+    const over = Math.max(0, mspt - 50);
+    return `+${over.toFixed(1)}ms`;
 }
 
 function broadcastSpikeAlert(spike) {
     const msg = prefixed("§c§l", "ls.spike.alert", [
         `§r${formatMsptValue(spike.mspt, 1)}`,
+        formatOverrunMs(spike.mspt),
         formatTpsValue(spike.tps, 1),
-        formatSpikeEntityRaw(spike),
     ]);
     try {
         for (const p of world.getAllPlayers()) {
@@ -606,8 +597,8 @@ function handleMonitor(origin, mode, thresholdMs) {
             parts.push(
                 tr("ls.monitor.history_worst", [
                     formatMsptValue(spikes.worst.mspt, 1),
+                    formatOverrunMs(spikes.worst.mspt),
                     formatTpsValue(spikes.worst.tps, 1),
-                    formatSpikeEntityRaw(spikes.worst),
                     formatDurationAgo(now - spikes.worst.ts),
                 ]),
             );
@@ -616,13 +607,10 @@ function handleMonitor(origin, mode, thresholdMs) {
             parts.push(tr("ls.monitor.history_none"));
         } else {
             spikes.recent.forEach((s, idx) => {
-                parts.push({
-                    rawtext: [
-                        { text: `  §6#${idx + 1}§r ${formatMsptValue(s.mspt, 1)} §8| ${formatTpsValue(s.tps, 1)} TPS §8| §7` },
-                        tr("ls.spike.entities_short", [formatSpikeEntityRaw(s)]),
-                        { text: `, ${formatDurationAgo(now - s.ts)}` },
-                    ],
-                });
+                parts.push(
+                    `  §6#${idx + 1}§r §fMSPT ${formatMsptValue(s.mspt, 1)} §7(${formatOverrunMs(s.mspt)})` +
+                    ` §8| §fTPS ${formatTpsValue(s.tps, 1)}§7, ${formatDurationAgo(now - s.ts)}`,
+                );
             });
         }
         reply(origin, linesRaw(parts));
@@ -786,6 +774,11 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
         "mspt",
         "help",
     ]);
+    customCommandRegistry.registerEnum("loadstone:hud_state", ["on", "off", "once"]);
+    customCommandRegistry.registerEnum("loadstone:dimension", ["all", "overworld", "nether", "the_end"]);
+    customCommandRegistry.registerEnum("loadstone:players_mode", ["radius", "limit"]);
+    customCommandRegistry.registerEnum("loadstone:monitor_mode", ["on", "off", "history", "set", "reset"]);
+    customCommandRegistry.registerEnum("loadstone:probe_action", ["start", "stop"]);
 
     customCommandRegistry.registerCommand(
         {
@@ -807,7 +800,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
             name: "loadstone:tps",
             description: "ls.cmd.tps.desc",
             permissionLevel: CommandPermissionLevel.Any,
-            optionalParameters: [{ type: CustomCommandParamType.String, name: "state" }],
+            optionalParameters: [{ type: CustomCommandParamType.Enum, name: "loadstone:hud_state" }],
             cheatsRequired: false,
         },
         (origin, state) => handleToggleHud(TAG_TPS, "TPS", origin, state),
@@ -818,7 +811,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
             name: "loadstone:mspt",
             description: "ls.cmd.mspt.desc",
             permissionLevel: CommandPermissionLevel.Any,
-            optionalParameters: [{ type: CustomCommandParamType.String, name: "state" }],
+            optionalParameters: [{ type: CustomCommandParamType.Enum, name: "loadstone:hud_state" }],
             cheatsRequired: false,
         },
         (origin, state) => handleToggleHud(TAG_MSPT, "MSPT", origin, state),
@@ -840,7 +833,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
             description: "ls.cmd.top.desc",
             permissionLevel: CommandPermissionLevel.Any,
             optionalParameters: [
-                { type: CustomCommandParamType.String, name: "dimension" },
+                { type: CustomCommandParamType.Enum, name: "loadstone:dimension" },
                 { type: CustomCommandParamType.Integer, name: "limit" },
             ],
             cheatsRequired: false,
@@ -860,7 +853,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
             description: "ls.cmd.entities.desc",
             permissionLevel: CommandPermissionLevel.Any,
             optionalParameters: [
-                { type: CustomCommandParamType.String, name: "dimension" },
+                { type: CustomCommandParamType.Enum, name: "loadstone:dimension" },
                 { type: CustomCommandParamType.Integer, name: "limit" },
             ],
             cheatsRequired: false,
@@ -879,7 +872,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
             description: "ls.cmd.items.desc",
             permissionLevel: CommandPermissionLevel.Any,
             optionalParameters: [
-                { type: CustomCommandParamType.String, name: "dimension" },
+                { type: CustomCommandParamType.Enum, name: "loadstone:dimension" },
                 { type: CustomCommandParamType.Integer, name: "limit" },
             ],
             cheatsRequired: false,
@@ -899,7 +892,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
             description: "ls.cmd.players.desc",
             permissionLevel: CommandPermissionLevel.Any,
             optionalParameters: [
-                { type: CustomCommandParamType.String, name: "mode" },
+                { type: CustomCommandParamType.Enum, name: "loadstone:players_mode" },
                 { type: CustomCommandParamType.Integer, name: "value" },
             ],
             cheatsRequired: false,
@@ -919,7 +912,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
             description: "ls.cmd.monitor.desc",
             permissionLevel: CommandPermissionLevel.Any,
             optionalParameters: [
-                { type: CustomCommandParamType.String, name: "mode" },
+                { type: CustomCommandParamType.Enum, name: "loadstone:monitor_mode" },
                 { type: CustomCommandParamType.Integer, name: "thresholdMs" },
             ],
             cheatsRequired: false,
@@ -938,7 +931,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
             description: "ls.cmd.probe.desc",
             permissionLevel: CommandPermissionLevel.Any,
             optionalParameters: [
-                { type: CustomCommandParamType.String, name: "action" },
+                { type: CustomCommandParamType.Enum, name: "loadstone:probe_action" },
                 { type: CustomCommandParamType.Integer, name: "seconds" },
             ],
             cheatsRequired: false,

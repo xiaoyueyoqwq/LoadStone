@@ -7,8 +7,8 @@ ls.cmd.top.desc=扫描已加载区块的实体热点排行
 ls.cmd.entities.desc=统计全服/指定维度的实体类型总榜
 ls.cmd.items.desc=按物品 ID 统计掉落物明细与最密集区块
 ls.cmd.players.desc=统计每位玩家周围的实体密度排行
-ls.cmd.monitor.desc=切换尖峰告警、查看历史记录或设置阈值
-ls.cmd.probe.desc=按需开启短时事件速率探针（start|stop，秒数）
+ls.cmd.monitor.desc=尖峰告警 (on|off|history|set|reset，阈值ms)
+ls.cmd.probe.desc=事件速率探针 (start|stop，持续秒数 5-120，默认 10)
 
 ls.dim.overworld=主世界
 ls.dim.nether=下界
@@ -51,14 +51,13 @@ ls.items.title=§e§l[LoadStone] 掉落物明细§r §7(%1 组, %2 个, %3ms)
 ls.items.top_chunk=  §7最密集区块:§r %1 §f(%2, %3)§r §7tp (%4, ~, %5)§r §e%6 组§r (%7 个)
 ls.players.title=§e§l[LoadStone] 玩家周边密度§r §7(r=%1, %2 名玩家, %3ms)
 
-ls.spike.alert=尖峰告警: %1 §7| TPS %2 §7| 实体 %3
-ls.spike.entities_short=实体 %1
+ls.spike.alert=尖峰告警: §fMSPT %1 §7(%2) §8| §fTPS %3
 ls.monitor.cleared=已清空尖峰历史记录。
 ls.monitor.threshold_set=尖峰告警阈值已设为 §f%1ms§e。
 ls.monitor.console_info=当前阈值为 %1ms，请使用 'set <ms>' 或 'reset'。
 ls.monitor.toggled=尖峰告警 %1 §7(阈值: %2ms)
 ls.monitor.history_title=§e§l[LoadStone] 尖峰历史§r §7(阈值 ≥%1ms, 共 %2 次)
-ls.monitor.history_worst=  §7最高:§r %1 §8| %2 TPS §8| §7实体 %3, %4
+ls.monitor.history_worst=  §f最高:§r MSPT %1 §7(%2) §8| §fTPS %3§7, %4
 ls.monitor.history_none=  §7暂无尖峰记录。
 
 ls.probe.none=当前没有运行中的探针。
