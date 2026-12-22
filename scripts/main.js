@@ -945,4 +945,4 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     );
 });
 
-console.log("[LoadStone] v0.1.0 ready.");
+console.log("[LoadStone] v1.0.0 ready.");

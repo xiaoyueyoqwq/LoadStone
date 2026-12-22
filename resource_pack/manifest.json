@@ -2,16 +2,16 @@
   "format_version": 2,
   "header": {
     "name": "LoadStone Localization",
-    "description": "Multi-language texts for LoadStone: English, Simplified Chinese, Traditional Chinese §7v0.1.7",
+    "description": "Multi-language texts for LoadStone: English, Simplified Chinese, Traditional Chinese §7v1.0.0",
     "uuid": "92dcbfd1-aadb-4565-af0a-ab0c4bfbe667",
-    "version": [0, 1, 7],
+    "version": [1, 0, 0],
     "min_engine_version": [1, 26, 0]
   },
   "modules": [
     {
       "type": "resources",
       "uuid": "a90485f1-72a2-4a3c-93b7-f26b701a3c01",
-      "version": [0, 1, 7]
+      "version": [1, 0, 0]
     }
   ],
   "metadata": {
