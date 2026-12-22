@@ -48,11 +48,6 @@ Valid `dimension` values are `all`, `overworld`, `nether`, and `the_end`.
 
 All commands register with `CommandPermissionLevel.Any` and `cheatsRequired: false`, and operator checks run in script using both `player.playerPermissionLevel` and `player.commandPermissionLevel`. Realm operators are recognized reliably even when cheats are disabled, while coordinate-revealing commands stay restricted to operators.
 
-## Palette
-
-- **ActionBar HUD**: steady bold blue/yellow baseline matching classic server HUD habits, shifting to yellow or red only during slowdown.
-- **Chat reports**: inspired by `lucko/spark` `StatisticFormatter`, `HealthModule`, and `TickMonitor` — dark-gray bracket prefix, gold section headings, gray labels, green/yellow/red metric thresholds aligned around the 50ms floor, and gold highlights for spike overruns.
-
 ## Compatibility and Suppression Contract
 
 LoadStone keeps no hard-coded logic for specific third-party packs. It follows this precedence order:

@@ -48,11 +48,6 @@ LoadStone 如实反映基岩版稳定 Script API 的能力范围：
 
 所有命令统一以 `CommandPermissionLevel.Any` 与 `cheatsRequired: false` 注册，管理员校验放在脚本层，同时识别 `player.playerPermissionLevel` 与 `player.commandPermissionLevel`。在关闭作弊的 Realms 中同样能正确识别管理员，同时防止普通玩家查询坐标类命令。
 
-## 配色方案
-
-- **ActionBar 快捷 HUD**：延续经典的粗体蓝黄基准，无绿色闪烁，仅在降速或超载时切换黄红预警。
-- **聊天诊断报告**：对齐 `lucko/spark` 源码中的 `StatisticFormatter`、`HealthModule` 与 `TickMonitor` 风格——暗灰方括号前缀、金色章节标题、灰色标签、基于 50ms 地板对齐的绿黄红阈值，以及金色尖峰高亮。
-
 ## 兼容与避让契约
 
 LoadStone 不内置特定第三方包的避让代码，遵循以下优先级：
