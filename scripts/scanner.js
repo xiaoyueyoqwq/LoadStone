@@ -15,6 +15,37 @@ export function getLastSnapshot() {
     return lastSnapshot;
 }
 
+export function isScanActive() {
+    return activeScan;
+}
+
+export function refreshEntityCountsFast() {
+    if (activeScan) return lastSnapshot;
+    const startMs = Date.now();
+    const dimTotals = {};
+    let totalEntities = 0;
+
+    for (const dimId of ALL_DIMENSIONS) {
+        try {
+            const count = world.getDimension(dimId).getEntities().length;
+            dimTotals[dimId] = count;
+            totalEntities += count;
+        } catch {
+            dimTotals[dimId] = 0;
+        }
+    }
+
+    lastSnapshot = {
+        ts: Date.now(),
+        dimArg: "all",
+        dimTotals,
+        totalEntities,
+        skipped: 0,
+        durationMs: Date.now() - startMs,
+    };
+    return lastSnapshot;
+}
+
 export function normalizeDimensionArg(raw) {
     if (!raw) return "all";
     const s = String(raw).toLowerCase().trim();
@@ -315,6 +346,7 @@ function* entityTypesJob(dimArg, limit, onDone, onError) {
     const dimIds = resolveDimensionIds(dimArg);
     const dimTotals = {};
     const typeMap = new Map();
+    const typeDimsMap = new Map();
     let totalEntities = 0;
     let skipped = 0;
 
@@ -345,6 +377,12 @@ function* entityTypesJob(dimArg, limit, onDone, onError) {
                     } else {
                         const typeId = entity.typeId;
                         typeMap.set(typeId, (typeMap.get(typeId) ?? 0) + 1);
+                        let byDim = typeDimsMap.get(typeId);
+                        if (!byDim) {
+                            byDim = new Map();
+                            typeDimsMap.set(typeId, byDim);
+                        }
+                        byDim.set(dimId, (byDim.get(dimId) ?? 0) + 1);
                         dimCount += 1;
                         totalEntities += 1;
                     }
@@ -363,7 +401,13 @@ function* entityTypesJob(dimArg, limit, onDone, onError) {
             yield;
         }
 
-        const topTypes = sortedEntriesDesc(typeMap).slice(0, limit);
+        const topTypes = sortedEntriesDesc(typeMap)
+            .slice(0, limit)
+            .map(([typeId, count]) => ({
+                typeId,
+                count,
+                dims: sortedEntriesDesc(typeDimsMap.get(typeId) ?? new Map()),
+            }));
         const durationMs = Date.now() - startMs;
         lastSnapshot = {
             ts: Date.now(),

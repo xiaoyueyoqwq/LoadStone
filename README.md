@@ -32,7 +32,7 @@ All subcommands work under `/loadstone <subcommand>` with enum tab-completion, a
 | `/loadstone` or `/loadstone help` | Any | List available commands |
 | `/loadstone health` | Any | Overview of rolling TPS, MSPT, entity counts by dimension, and spike summary |
 | `/loadstone top [dimension] [limit]` | Operator | Rank loaded chunks by entity count with center coordinates for `/tp` |
-| `/loadstone entities [dimension] [limit]` | Any | Rank loaded entity types globally with percentage share |
+| `/loadstone entities [dimension] [limit]` | Any | Rank loaded entity types globally with dimension breakdown |
 | `/loadstone items [dimension] [limit]` | Operator | Rank dropped items by total amount and report the heaviest chunk |
 | `/loadstone players [radius\|limit] [value]` | Operator | Rank online players by nearby entity density |
 | `/loadstone monitor [on\|off\|set\|history\|reset] [thresholdMs]` | Any | Toggle alerts or view history; `set` and `reset` require operator |

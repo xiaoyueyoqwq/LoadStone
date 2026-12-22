@@ -46,6 +46,8 @@ import {
 import {
     normalizeDimensionArg,
     getLastSnapshot,
+    isScanActive,
+    refreshEntityCountsFast,
     startChunkHotspotScan,
     startEntityTypesScan,
     startDroppedItemScan,
@@ -60,6 +62,11 @@ const TAG_MUTE = "loadstone_mute";
 const SCOREBOARD_OBJ = "tps";
 const DEFAULT_MUTE_TICKS = 120;
 const MAX_MUTE_TICKS = 12000;
+const AUTO_COUNT_INTERVAL_MS = 15000;
+const HEALTHY_TPS_MIN = 18.0;
+const HEALTHY_MSPT_MAX = 55.0;
+
+let lastAutoCountAt = 0;
 
 const OP_COMMAND_LEVELS = new Set([
     CommandPermissionLevel.GameDirectors,
@@ -195,10 +202,26 @@ function broadcastSpikeAlert(spike) {
     } catch {}
 }
 
-startMetricsLoop(({ tick, tps, mspt }) => {
+startMetricsLoop(({ now, tick, tps, mspt }) => {
     updateScoreboard(tps, mspt);
+    let players = [];
     try {
-        for (const p of world.getAllPlayers()) {
+        players = world.getAllPlayers();
+    } catch {}
+    if (
+        players.length > 0 &&
+        tps >= HEALTHY_TPS_MIN &&
+        mspt <= HEALTHY_MSPT_MAX &&
+        !isScanActive() &&
+        now - lastAutoCountAt >= AUTO_COUNT_INTERVAL_MS
+    ) {
+        lastAutoCountAt = now;
+        try {
+            refreshEntityCountsFast();
+        } catch {}
+    }
+    try {
+        for (const p of players) {
             if (isActionBarMuted(p, tick)) continue;
             const text = formatPerfActionBar(p.hasTag(TAG_TPS), p.hasTag(TAG_MSPT), tps, mspt);
             if (text !== null) {
@@ -255,7 +278,13 @@ function handleHealth(origin) {
         const now = Date.now();
         const windows = getMultiWindowStats(now);
         const spikes = getSpikeSummary();
-        const snap = getLastSnapshot();
+        let snap = getLastSnapshot();
+        if ((!snap || now - snap.ts >= AUTO_COUNT_INTERVAL_MS) && !isScanActive()) {
+            try {
+                snap = refreshEntityCountsFast();
+                lastAutoCountAt = now;
+            } catch {}
+        }
 
         const parts = [
             tr("ls.health.title"),
@@ -267,7 +296,6 @@ function handleHealth(origin) {
             parts.push(
                 tr("ls.health.entities", [
                     String(snap.totalEntities),
-                    formatDurationAgo(now - snap.ts),
                     formatDimsRaw(snap.dimTotals),
                 ]),
             );
@@ -391,11 +419,24 @@ function handleEntities(origin, dimension, limit) {
             if (!report.topTypes.length) {
                 parts.push(tr("ls.scan.none_entities"));
             } else {
-                report.topTypes.forEach(([typeId, num], idx) => {
-                    const pct = report.totalEntities > 0
-                        ? ((num / report.totalEntities) * 100).toFixed(1)
-                        : "0.0";
-                    parts.push(`  §6#${idx + 1}§r ${stripNamespace(typeId)} §e${num}§r §7(${pct}%)`);
+                report.topTypes.forEach(({ typeId, count: num, dims }, idx) => {
+                    const dimNodes = [];
+                    if (dims.length === 1) {
+                        dimNodes.push(dimRaw(dims[0][0]));
+                    } else {
+                        dims.forEach(([dId, dCount], dIdx) => {
+                            if (dIdx > 0) dimNodes.push({ text: ", " });
+                            dimNodes.push(dimRaw(dId));
+                            dimNodes.push({ text: `:${dCount}` });
+                        });
+                    }
+                    parts.push({
+                        rawtext: [
+                            { text: `  §6#${idx + 1}§r ${stripNamespace(typeId)} §e${num}§r §7(` },
+                            ...dimNodes,
+                            { text: ")" },
+                        ],
+                    });
                 });
             }
             reply(origin, linesRaw(parts));
