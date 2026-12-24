@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Lightweight server performance inspector for Minecraft Bedrock Edition, built purely on the stable `@minecraft/server` Script API. No experimental toggles, no Beta APIs, and no `@minecraft/server-ui` dependency. Ships with a PBR-declared localization companion resource pack covering `en_US`, `zh_CN`, and `zh_TW` so Vibrant Visuals stays enabled.
+Lightweight server performance inspector for Minecraft Bedrock Edition, built purely on the stable `@minecraft/server` Script API. No experimental toggles, no Beta APIs, and no `@minecraft/server-ui` dependency. Ships with a localization companion resource pack covering `en_US`, `zh_CN`, and `zh_TW`.
 
 Inspired by Spark for Java Edition and named after Lodestone and server load: a compass that points straight at what is slowing your server down.
 
@@ -31,8 +31,8 @@ Every subcommand works under `/loadstone <subcommand>` with enum tab-completion,
 
 | Command | Permission | Description |
 | --- | --- | --- |
-| `/tps [on\|off\|once]` | Any | Toggle bold blue/yellow TPS ActionBar HUD or print rolling windows |
-| `/mspt [on\|off\|once]` | Any | Toggle bold red/yellow MSPT ActionBar HUD or print rolling windows |
+| `/tps [on\|off\|once]` | Any | Toggle TPS ActionBar HUD or print rolling windows |
+| `/mspt [on\|off\|once]` | Any | Toggle MSPT ActionBar HUD or print rolling windows |
 | `/loadstone` or `/loadstone help` | Any | List available commands |
 | `/loadstone health` | Any | Overview of rolling TPS, MSPT, entity totals by dimension, and spike summary |
 | `/loadstone entities [dimension] [limit]` | Any | Rank loaded entity types globally with dimension breakdown |
@@ -48,25 +48,21 @@ Valid `dimension` values are `all`, `overworld`, `nether`, and `the_end`.
 
 All commands register with `CommandPermissionLevel.Any` and `cheatsRequired: false`, and operator checks run in script using both `player.playerPermissionLevel` and `player.commandPermissionLevel`. Realm operators are recognized reliably even when cheats are disabled, while coordinate-revealing commands stay restricted to operators.
 
-## Compatibility and Suppression Contract
+## Compatibility and Suppression
 
-LoadStone keeps no hard-coded logic for specific third-party packs. It follows this precedence order:
-
-`Third-party packs > LoadStone > Private server patch BP`
-
-To suppress LoadStone's ActionBar output temporarily for a player when another pack needs that slot:
+To pause LoadStone's ActionBar output temporarily for a player when another pack needs that slot:
 
 1. Player tag: add `loadstone_mute` to pause updates immediately, and remove it to resume.
 2. Timed ScriptEvent targeting the player:
    - `/scriptevent loadstone:mute 120` pauses updates for 120 ticks; omitting the number defaults to 120 and `0` clears the timer.
    - `/scriptevent loadstone:unmute` clears any active timed mute.
 
-LoadStone uses its own `loadstone_tps` and `loadstone_mspt` player tags to avoid clashing with legacy `tps_` or `mspt_` packs, and writes rounded integer `tps` and `mspt` scores to the `tps` scoreboard objective once per second.
+LoadStone stores display state in the `loadstone_tps` and `loadstone_mspt` player tags and writes rounded integer `tps` and `mspt` scores to the `tps` scoreboard objective once per second.
 
 ## Installation
 
-1. For standalone use, import `LoadStone_v1.0.0.mcaddon` to install both the behavior pack and the PBR-safe localization resource pack.
-2. For servers that merge `ls.*` translation keys into an existing resource pack, import `LoadStone_BP_v1.0.0.mcpack`.
+1. Import `LoadStone_v1.0.0.mcaddon` to install both the behavior pack and the localization companion resource pack.
+2. If you merge `ls.*` translation keys into an existing resource pack, import `LoadStone_BP_v1.0.0.mcpack` alone.
 3. No experimental toggles are required. Targets `@minecraft/server` `2.2.0` and `min_engine_version` `1.26.0`.
 
 ## Layout
@@ -87,7 +83,7 @@ LoadStone/
 │       ├── zh_CN.lang
 │       └── zh_TW.lang
 └── scripts/
-    ├── main.js      # Command registration, ActionBar loop, suppression contract
+    ├── main.js      # Command registration, ActionBar loop, suppression controls
     ├── i18n.js      # RawMessage translation helpers and console English fallback
     ├── metrics.js   # Tick-anchored rolling TPS/MSPT windows and spike tracking
     ├── scanner.js   # runJob chunk, entity-type, dropped-item, and player-density scanners

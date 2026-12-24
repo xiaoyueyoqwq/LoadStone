@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-面向 Minecraft 基岩版的轻量级服务器性能指标检查器，纯靠稳定版 `@minecraft/server` Script API 构建。无需实验性开关、不依赖 Beta API、不引入 `@minecraft/server-ui`；随 `.mcaddon` 附带仅含语言文件并声明 `"capabilities": ["pbr"]` 的多语言配套资源包，支持 `en_US`、`zh_CN`、`zh_TW`，不影响灵动视效。
+面向 Minecraft 基岩版的轻量级服务器性能指标检查器，基于稳定版 `@minecraft/server` Script API 构建。无需实验性开关、不依赖 Beta API、不引入 `@minecraft/server-ui`，附带支持 `en_US`、`zh_CN`、`zh_TW` 的多语言配套资源包。
 
 设计灵感来自 Java 版 Spark，名称取自磁石 Lodestone 与服务器负载 Load 的双关：一块直接指向卡顿来源的指针。
 
@@ -31,8 +31,8 @@ LoadStone 如实反映基岩版稳定 Script API 的能力范围：
 
 | 命令 | 权限 | 说明 |
 | --- | --- | --- |
-| `/tps [on\|off\|once]` | 所有人 | 开关 ActionBar 粗体蓝黄 TPS 或在聊天输出多窗口 TPS |
-| `/mspt [on\|off\|once]` | 所有人 | 开关 ActionBar 粗体红黄 MSPT 或在聊天输出多窗口 MSPT |
+| `/tps [on\|off\|once]` | 所有人 | 开关 ActionBar TPS 或在聊天输出多窗口 TPS |
+| `/mspt [on\|off\|once]` | 所有人 | 开关 ActionBar MSPT 或在聊天输出多窗口 MSPT |
 | `/loadstone` 或 `/loadstone help` | 所有人 | 查看命令列表 |
 | `/loadstone health` | 所有人 | 查看多窗口 TPS、MSPT、分维度实体数与尖峰概览 |
 | `/loadstone entities [dimension] [limit]` | 所有人 | 查看全服或指定维度实体类型总榜及所在维度 |
@@ -48,25 +48,21 @@ LoadStone 如实反映基岩版稳定 Script API 的能力范围：
 
 所有命令统一以 `CommandPermissionLevel.Any` 与 `cheatsRequired: false` 注册，管理员校验放在脚本层，同时识别 `player.playerPermissionLevel` 与 `player.commandPermissionLevel`。在关闭作弊的 Realms 中同样能正确识别管理员，同时防止普通玩家查询坐标类命令。
 
-## 兼容与避让契约
+## 兼容与避让
 
-LoadStone 不内置特定第三方包的避让代码，遵循以下优先级：
-
-`被兼容包 > LoadStone > 专用补丁 BP`
-
-当其他包需要临时占用某个玩家的 ActionBar 时，服务端兼容补丁可使用以下任一方式暂停 LoadStone 写入：
+当其他资源包或脚本需要临时占用某个玩家的 ActionBar 时，可通过以下任一方式暂停 LoadStone 写入：
 
 1. 玩家 tag：添加 `loadstone_mute` 立即暂停，移除后恢复。
 2. 定时 ScriptEvent：
    - `/scriptevent loadstone:mute 120` 暂停 120 tick，不填默认 120，传 `0` 清除。
    - `/scriptevent loadstone:unmute` 立即清除定时避让。
 
-LoadStone 使用独立玩家 tag `loadstone_tps` 与 `loadstone_mspt`，避免与旧版 `tps_` / `mspt_` 包冲突；每秒同步取整后的 `tps` 与 `mspt` 分数到 `tps` 计分板。
+LoadStone 使用玩家 tag `loadstone_tps` 与 `loadstone_mspt` 记录显示状态，并每秒将取整后的 `tps` 与 `mspt` 分数写入 `tps` 计分板。
 
 ## 安装
 
-1. 独立使用：导入 `LoadStone_v1.0.0.mcaddon`，一次装好行为包与声明 `"capabilities": ["pbr"]` 的多语言配套资源包。
-2. 整合服使用：若已将 `ls.*` 词条合并至自有资源包，只需导入纯行为包 `LoadStone_BP_v1.0.0.mcpack`。
+1. 直接导入 `LoadStone_v1.0.0.mcaddon`，同时安装行为包与多语言配套资源包。
+2. 如需将 `ls.*` 词条合并到已有资源包，可仅导入行为包 `LoadStone_BP_v1.0.0.mcpack`。
 3. 无需任何实验性开关。目标依赖 `@minecraft/server` `2.2.0`，`min_engine_version` `1.26.0`。
 
 ## 目录结构
@@ -87,7 +83,7 @@ LoadStone/
 │       ├── zh_CN.lang
 │       └── zh_TW.lang
 └── scripts/
-    ├── main.js      # 命令注册、ActionBar 主循环与避让契约
+    ├── main.js      # 命令注册、ActionBar 主循环与避让接口
     ├── i18n.js      # RawMessage 多语言封装与控制台英文回退
     ├── metrics.js   # 锚定 system.currentTick 的多窗口采样与尖峰记录
     ├── scanner.js   # runJob 分帧区块、实体类型、掉落物与玩家密度扫描
