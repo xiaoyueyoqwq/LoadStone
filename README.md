@@ -61,8 +61,8 @@ LoadStone stores display state in the `loadstone_tps` and `loadstone_mspt` playe
 
 ## Installation
 
-1. Import `LoadStone_v1.0.0.mcaddon` to install both the behavior pack and the localization companion resource pack.
-2. If you merge `ls.*` translation keys into an existing resource pack, import `LoadStone_BP_v1.0.0.mcpack` alone.
+1. Import `LoadStone_v1.0.1.mcaddon` to install both the behavior pack and the localization companion resource pack.
+2. If you merge `ls.*` translation keys into an existing resource pack, import `LoadStone_BP_v1.0.1.mcpack` alone.
 3. No experimental toggles are required. Targets `@minecraft/server` `2.2.0` and `min_engine_version` `1.26.0`.
 
 ## Layout

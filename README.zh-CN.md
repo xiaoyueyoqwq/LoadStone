@@ -61,8 +61,8 @@ LoadStone 使用玩家 tag `loadstone_tps` 与 `loadstone_mspt` 记录显示状�
 
 ## 安装
 
-1. 直接导入 `LoadStone_v1.0.0.mcaddon`，同时安装行为包与多语言配套资源包。
-2. 如需将 `ls.*` 词条合并到已有资源包，可仅导入行为包 `LoadStone_BP_v1.0.0.mcpack`。
+1. 直接导入 `LoadStone_v1.0.1.mcaddon`，同时安装行为包与多语言配套资源包。
+2. 如需将 `ls.*` 词条合并到已有资源包，可仅导入行为包 `LoadStone_BP_v1.0.1.mcpack`。
 3. 无需任何实验性开关。目标依赖 `@minecraft/server` `2.2.0`，`min_engine_version` `1.26.0`。
 
 ## 目录结构
