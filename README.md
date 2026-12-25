@@ -93,4 +93,4 @@ LoadStone/
 
 ## License
 
-Licensed under the **MIT + NO CLAUDE License** — `MITNC-1.0`, SPDX identifier `LicenseRef-MITNC-1.0`. See [LICENSE](LICENSE) for full terms.
+Licensed under the **MIT + No Capture License** — `MITNC-1.1`, SPDX identifier `LicenseRef-MITNC-1.1`. See [LICENSE](LICENSE) for full terms.

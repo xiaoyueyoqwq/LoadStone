@@ -93,4 +93,4 @@ LoadStone/
 
 ## 开源协议
 
-采用 **MIT + NO CLAUDE License** — `MITNC-1.0`，SPDX 标识 `LicenseRef-MITNC-1.0`，完整条款见 [LICENSE](LICENSE)。
+采用 **MIT + No Capture License** — `MITNC-1.1`，SPDX 标识 `LicenseRef-MITNC-1.1`，完整条款见 [LICENSE](LICENSE)。
